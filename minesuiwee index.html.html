@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minesuiwee - เกมกู้ระเบิด</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom Game Styles & Tactile Animations */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Tactile unrevealed cell bevel */
+    .cell-hidden {
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(15, 23, 42, 0.12);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .cell-hidden:hover {
+      background: linear-gradient(145deg, #f8fafc, #cbd5e1);
+    }
+    .cell-hidden:active {
+      transform: scale(0.93);
+    }
+
+    .dark .cell-hidden {
+      background: linear-gradient(145deg, #334155, #1e293b);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .dark .cell-hidden:hover {
+      background: linear-gradient(145deg, #3f4f66, #273549);
+    }
+
+    /* Cascade reveal animation */
+    @keyframes popReveal {
+      0% {
+        transform: scale(0.75);
+        opacity: 0.4;
+      }
+      70% {
+        transform: scale(1.04);
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .cell-revealed-anim {
+      animation: popReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    /* Flag plant bounce */
+    @keyframes flagDrop {
+      0% {
+        transform: translateY(-6px) scale(1.25);
+        opacity: 0;
+      }
+      70% {
+        transform: translateY(1px) scale(0.95);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .flag-anim {
+      animation: flagDrop 0.18s ease-out forwards;
+    }
+
+    /* Explosion shake */
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-0.5deg); }
+      40% { transform: translateX(6px) rotate(0.5deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-board {
+      animation: boardShake 0.38s ease-in-out;
+    }
+
+    /* Number color palette (Light & Dark accessible) */
+    .num-1 { color: #2563eb; }
+    .num-2 { color: #16a34a; }
+    .num-3 { color: #dc2626; }
+    .num-4 { color: #4f46e5; }
+    .num-5 { color: #b45309; }
+    .num-6 { color: #0d9488; }
+    .num-7 { color: #9333ea; }
+    .num-8 { color: #475569; }
+
+    .dark .num-1 { color: #60a5fa; }
+    .dark .num-2 { color: #4ade80; }
+    .dark .num-3 { color: #f87171; }
+    .dark .num-4 { color: #818cf8; }
+    .dark .num-5 { color: #fbbf24; }
+    .dark .num-6 { color: #2dd4bf; }
+    .dark .num-7 { color: #c084fc; }
+    .dark .num-8 { color: #94a3b8; }
+
+    /* Custom subtle scrollbar for large grids on mobile */
+    .board-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .board-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .board-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
+        <!-- Mine Logo SVG -->
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.25"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">MINESUIWEE</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">เกมกู้ระเบิดคลาสสิก</p>
+      </div>
+    </div>
+
+    <!-- Utility Controls: Sound, Dark Mode, How to Play -->
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-sound" onclick="toggleSound()" title="เปิด/ปิดเสียง"
+        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 shadow-sm transition">
+        <!-- Sound On SVG -->
+        <svg id="icon-sound-on" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <!-- Sound Off SVG -->
+        <svg id="icon-sound-off" class="w-5 h-5 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <button id="btn-theme" onclick="toggleTheme()" title="สลับโหมดมืด/สว่าง"
+        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 shadow-sm transition">
+        <svg id="icon-moon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg id="icon-sun" class="w-5 h-5 hidden text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+
+      <button onclick="openHelpModal()" title="วิธีเล่น"
+        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 shadow-sm transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-2 flex flex-col items-center">
+
+    <!-- Difficulty Selector & Best Record Bar -->
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl p-2 shadow-sm border border-slate-200/80 dark:border-slate-800 mb-3 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <!-- Difficulty Pills -->
+      <div class="grid grid-cols-4 gap-1 w-full sm:w-auto bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+        <button onclick="setDifficulty('easy')" id="diff-easy"
+          class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+          ง่าย
+        </button>
+        <button onclick="setDifficulty('medium')" id="diff-medium"
+          class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+          ปานกลาง
+        </button>
+        <button onclick="setDifficulty('hard')" id="diff-hard"
+          class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+          ยาก
+        </button>
+        <button onclick="openCustomModal()" id="diff-custom"
+          class="diff-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+          กำหนดเอง
+        </button>
+      </div>
+
+      <!-- Best Time Display -->
+      <div class="flex items-center gap-2 px-3 py-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        <svg class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+        </svg>
+        <span>สถิติสูงสุด: <strong id="best-time-display" class="font-mono text-slate-900 dark:text-white">--</strong></span>
+      </div>
+    </div>
+
+    <!-- HUD / Status Panel (Mines Left, Restart Face, Timer) -->
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 shadow-sm border border-slate-200/80 dark:border-slate-800 mb-3 flex items-center justify-between">
+      <!-- Remaining Mines Counter -->
+      <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+        <svg class="w-5 h-5 text-rose-500" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+          <line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span id="mines-counter" class="font-mono text-xl sm:text-2xl font-extrabold tracking-wider text-slate-900 dark:text-white">010</span>
+      </div>
+
+      <!-- Center Reset & Status Button -->
+      <button id="btn-reset" onclick="resetGame()" title="เริ่มเกมใหม่"
+        class="group relative flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300 shadow-sm active:scale-95 transition">
+        <span id="status-emoji" class="text-2xl leading-none select-none">🙂</span>
+      </button>
+
+      <!-- Timer Counter -->
+      <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+        <svg class="w-5 h-5 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span id="timer-display" class="font-mono text-xl sm:text-2xl font-extrabold tracking-wider text-slate-900 dark:text-white">000</span>
+      </div>
+    </div>
+
+    <!-- Game Result Banner (Hidden during active play, shown on Win/Loss) -->
+    <div id="result-banner" class="hidden w-full max-w-2xl mb-3 rounded-2xl p-3.5 border shadow-sm transition-all">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+          <span id="result-icon" class="text-3xl">🎉</span>
+          <div>
+            <h2 id="result-title" class="font-bold text-base sm:text-lg">ยินดีด้วย! คุณกู้ระเบิดสำเร็จ</h2>
+            <p id="result-subtitle" class="text-xs sm:text-sm opacity-90">ใช้เวลาไปทั้งหมด 24 วินาที</p>
+          </div>
+        </div>
+        <button onclick="resetGame()"
+          class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:opacity-90 active:scale-95 transition shadow-sm">
+          เล่นอีกครั้ง
+        </button>
+      </div>
+    </div>
+
+    <!-- Board Wrapper (Responsive horizontal scroll for large grids) -->
+    <div class="w-full flex justify-center my-auto py-1">
+      <div id="board-scroll-container" class="board-scroll max-w-full overflow-x-auto p-2.5 sm:p-3.5 rounded-2xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shadow-inner">
+        <div id="game-board" class="grid gap-1 mx-auto" oncontextmenu="return false;">
+          <!-- Grid cells rendered dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Touch & Zoom Controls Bar (Especially helpful on Mobile) -->
+    <div class="w-full max-w-2xl mt-3 mb-4 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      
+      <!-- Tap Action Mode Switcher (Dig vs Flag) -->
+      <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex-1 sm:flex-initial">
+        <button id="mode-dig" onclick="setInputMode('dig')"
+          class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 5.5L18.5 9.5"></path>
+            <path d="M3 21l9-9"></path>
+            <path d="M12.5 3.5l8 8-4 4-8-8 4-4z"></path>
+          </svg>
+          <span>โหมดขุด</span>
+        </button>
+        <button id="mode-flag" onclick="setInputMode('flag')"
+          class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+            <line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <span>ปักธง</span>
+        </button>
+      </div>
+
+      <!-- Tile Zoom Controls -->
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline mr-1">ขนาดช่อง:</span>
+        <button onclick="changeZoom(-4)" title="ย่อขนาดช่อง"
+          class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base flex items-center justify-center transition">
+          -
+        </button>
+        <button onclick="changeZoom(4)" title="ขยายขนาดช่อง"
+          class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-base flex items-center justify-center transition">
+          +
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Custom Difficulty Modal -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold">กำหนดขนาดกระดานเอง</h3>
+        <button onclick="closeCustomModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <div class="flex justify-between text-sm font-medium mb-1">
+            <label for="custom-rows">จำนวนแถว (สูง)</label>
+            <span id="val-rows" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">12</span>
+          </div>
+          <input id="custom-rows" type="range" min="6" max="24" value="12" oninput="updateCustomLabels()"
+            class="w-full accent-emerald-600 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-medium mb-1">
+            <label for="custom-cols">จำนวนคอลัมน์ (กว้าง)</label>
+            <span id="val-cols" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">12</span>
+          </div>
+          <input id="custom-cols" type="range" min="6" max="30" value="12" oninput="updateCustomLabels()"
+            class="w-full accent-emerald-600 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-medium mb-1">
+            <label for="custom-mines">จำนวนระเบิด</label>
+            <span id="val-mines" class="font-mono font-bold text-rose-500">20</span>
+          </div>
+          <input id="custom-mines" type="range" min="5" max="150" value="20" oninput="updateCustomLabels()"
+            class="w-full accent-rose-500 cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex gap-2">
+        <button onclick="closeCustomModal()"
+          class="flex-1 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          ยกเลิก
+        </button>
+        <button onclick="applyCustomDifficulty()"
+          class="flex-1 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-600/20 transition">
+          เริ่มเล่นเลย
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold">วิธีเล่น Minesuiwee</h3>
+        <button onclick="closeHelpModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+          <p class="font-bold text-slate-900 dark:text-white mb-1">🎯 เป้าหมาย</p>
+          <p>เปิดช่องที่ปลอดภัยให้ครบทุกช่องโดยไม่เหยียบระเบิด คลิกแรกของเกมจะปลอดภัย 100% เสมอ</p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+          <p class="font-bold text-slate-900 dark:text-white mb-1">🔢 ความหมายของตัวเลข</p>
+          <p>ตัวเลขบนช่องบอกจำนวนลูกระเบิดที่ซ่อนอยู่ใน <strong>ช่องรอบตัว 8 ทิศ</strong> รอบช่องนั้น</p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70">
+          <p class="font-bold text-slate-900 dark:text-white mb-1">🎮 การควบคุม</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>คอมพิวเตอร์:</strong> คลิกซ้ายเพื่อขุด, คลิกขวาเพื่อปักธง</li>
+            <li><strong>มือถือ:</strong> แตะเพื่อขุด, กดค้างเพื่อปักธง (หรือสลับปุ่ม <em>โหมดขุด / ปักธง</em> ด้านล่าง)</li>
+            <li><strong>เปิดเร็ว (Chording):</strong> คลิกที่ตัวเลขที่ปักธงรอบๆ ครบจำนวนแล้ว เพื่อเปิดช่องที่เหลือรอบตัวทันที</li>
+          </ul>
+        </div>
+      </div>
+
+      <button onclick="closeHelpModal()"
+        class="mt-5 w-full py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 transition">
+        เข้าใจแล้ว ลุยเลย!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Synthesized Sound Engine using Web Audio API (No external assets needed)
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick(pitch = 420) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.4, now + 0.05);
+
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playFlag(isPlanting) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const startFreq = isPlanting ? 340 : 520;
+        const endFreq = isPlanting ? 580 : 300;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.08);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playExplosion() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // White noise burst + low sub-drop
+        const bufferSize = this.ctx.sampleRate * 0.45;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.exponentialRampToValueAtTime(80, now + 0.4);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playWin() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const now = this.ctx.currentTime + idx * 0.09;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * Game Configuration & State
+     */
+    const DIFFICULTIES = {
+      easy: { rows: 9, cols: 9, mines: 10, label: 'ง่าย' },
+      medium: { rows: 16, cols: 16, mines: 40, label: 'ปานกลาง' },
+      hard: { rows: 16, cols: 30, mines: 99, label: 'ยาก' },
+    };
+
+    let currentDiffKey = 'easy';
+    let config = { ...DIFFICULTIES.easy };
+    let board = [];
+    let gameState = 'idle'; // 'idle' | 'playing' | 'won' | 'lost'
+    let flagsPlaced = 0;
+    let revealedCount = 0;
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let inputMode = 'dig'; // 'dig' | 'flag'
+    let cellSize = 36; // px
+    let bestTimes = { easy: null, medium: null, hard: null };
+
+    // Touch long-press tracking
+    let longPressTimer = null;
+    let touchMoved = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let longPressTriggered = false;
+
+    // SVG Templates
+    const SVG_FLAG = `
+      <svg class="w-[62%] h-[62%] text-rose-500 flag-anim pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+        <line x1="5" y1="22" x2="5" y2="15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+
+    const SVG_MINE = `
+      <svg class="w-[66%] h-[66%] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+        <circle cx="12" cy="12" r="5" fill="currentColor"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>
+      </svg>`;
+
+    const SVG_WRONG_FLAG = `
+      <div class="relative w-full h-full flex items-center justify-center pointer-events-none">
+        ${SVG_FLAG}
+        <svg class="absolute w-[75%] h-[75%] text-slate-900 dark:text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <line x1="5" y1="5" x2="19" y2="19"></line>
+          <line x1="19" y1="5" x2="5" y2="19"></line>
+        </svg>
+      </div>`;
+
+    /**
+     * Initialize App on Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreferences();
+      setInputMode('dig');
+      setDifficulty('easy');
+    });
+
+    function loadPreferences() {
+      try {
+        const savedTimes = localStorage.getItem('ms_best_times');
+        if (savedTimes) {
+          bestTimes = { ...bestTimes, ...JSON.parse(savedTimes) };
+        }
+        const savedTheme = localStorage.getItem('ms_theme');
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+          updateThemeIcons(true);
+        }
+      } catch (e) {
+        console.warn('Storage unavailable:', e);
+      }
+    }
+
+    function saveBestTime(diffKey, seconds) {
+      if (!['easy', 'medium', 'hard'].includes(diffKey)) return false;
+      const prev = bestTimes[diffKey];
+      if (prev === null || seconds < prev) {
+        bestTimes[diffKey] = seconds;
+        try {
+          localStorage.setItem('ms_best_times', JSON.stringify(bestTimes));
+        } catch (e) {}
+        updateBestTimeDisplay();
+        return true;
+      }
+      return false;
+    }
+
+    function updateBestTimeDisplay() {
+      const el = document.getElementById('best-time-display');
+      if (['easy', 'medium', 'hard'].includes(currentDiffKey) && bestTimes[currentDiffKey] !== null) {
+        el.textContent = `${bestTimes[currentDiffKey]} วินาที`;
+      } else {
+        el.textContent = '--';
+      }
+    }
+
+    /**
+     * Theme & Sound Toggles
+     */
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      updateThemeIcons(isDark);
+      try {
+        localStorage.setItem('ms_theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function updateThemeIcons(isDark) {
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+    }
+
+    function toggleSound() {
+      sound.enabled = !sound.enabled;
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !sound.enabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', sound.enabled);
+      if (sound.enabled) sound.playClick(520);
+    }
+
+    /**
+     * Difficulty & Input Mode Controls
+     */
+    function setDifficulty(key) {
+      currentDiffKey = key;
+      if (DIFFICULTIES[key]) {
+        config = { ...DIFFICULTIES[key] };
+      }
+
+      // Responsive default cell size based on screen width & board columns
+      const screenW = window.innerWidth;
+      if (config.cols <= 9) {
+        cellSize = screenW < 420 ? 36 : 42;
+      } else if (config.cols <= 16) {
+        cellSize = screenW < 640 ? 32 : 36;
+      } else {
+        cellSize = screenW < 768 ? 30 : 32;
+      }
+
+      // Highlight active difficulty button
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-xs');
+        btn.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+      const activeBtn = document.getElementById(`diff-${key}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-xs');
+        activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+      }
+
+      updateBestTimeDisplay();
+      resetGame();
+    }
+
+    function setInputMode(mode) {
+      inputMode = mode;
+      const digBtn = document.getElementById('mode-dig');
+      const flagBtn = document.getElementById('mode-flag');
+
+      if (mode === 'dig') {
+        digBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs transition';
+        flagBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+      } else {
+        flagBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs transition';
+        digBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+      }
+    }
+
+    function changeZoom(delta) {
+      cellSize = Math.max(24, Math.min(54, cellSize + delta));
+      applyCellDimensions();
+    }
+
+    function applyCellDimensions() {
+      const boardEl = document.getElementById('game-board');
+      boardEl.style.gridTemplateColumns = `repeat(${config.cols}, ${cellSize}px)`;
+      const cells = boardEl.children;
+      for (let i = 0; i < cells.length; i++) {
+        cells[i].style.width = `${cellSize}px`;
+        cells[i].style.height = `${cellSize}px`;
+        cells[i].style.fontSize = `${Math.floor(cellSize * 0.52)}px`;
+      }
+    }
+
+    /**
+     * Core Game Initialization & Reset
+     */
+    function resetGame() {
+      stopTimer();
+      timerSeconds = 0;
+      flagsPlaced = 0;
+      revealedCount = 0;
+      gameState = 'idle';
+
+      document.getElementById('timer-display').textContent = '000';
+      document.getElementById('status-emoji').textContent = '🙂';
+      document.getElementById('result-banner').classList.add('hidden');
+      document.getElementById('board-scroll-container').classList.remove('shake-board');
+      updateMinesCounter();
+
+      // Build empty 2D board array
+      board = Array.from({ length: config.rows }, (_, r) =>
+        Array.from({ length: config.cols }, (_, c) => ({
+          r,
+          c,
+          isMine: false,
+          isRevealed: false,
+          isFlagged: false,
+          neighborMines: 0,
+          exploded: false,
+        }))
+      );
+
+      renderBoardDOM();
+    }
+
+    /**
+     * Place Mines Safely After First Click
+     */
+    function placeMines(safeR, safeC) {
+      const totalCells = config.rows * config.cols;
+      // Exclude clicked cell and its 8 neighbors if enough room exists
+      const excludeNeighbors = totalCells - config.mines >= 9;
+
+      const candidates = [];
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const isSafeZone = excludeNeighbors
+            ? Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1
+            : r === safeR && c === safeC;
+          if (!isSafeZone) {
+            candidates.push({ r, c });
+          }
+        }
+      }
+
+      // Fisher-Yates shuffle candidates
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      const mineCount = Math.min(config.mines, candidates.length);
+      for (let i = 0; i < mineCount; i++) {
+        const { r, c } = candidates[i];
+        board[r][c].isMine = true;
+      }
+
+      // Compute neighbor mine counts
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          if (board[r][c].isMine) continue;
+          let count = 0;
+          forEachNeighbor(r, c, (nr, nc) => {
+            if (board[nr][nc].isMine) count++;
+          });
+          board[r][c].neighborMines = count;
+        }
+      }
+    }
+
+    function forEachNeighbor(r, c, callback) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < config.rows && nc >= 0 && nc < config.cols) {
+            callback(nr, nc);
+          }
+        }
+      }
+    }
+
+    /**
+     * Render Grid Elements & Bind Mouse/Touch Events
+     */
+    function renderBoardDOM() {
+      const boardEl = document.getElementById('game-board');
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = `repeat(${config.cols}, ${cellSize}px)`;
+
+      const fragment = document.createDocumentFragment();
+
+      for (let r = 0; r < config.rows; r++) {
+        for (let c = 0; c < config.cols; c++) {
+          const cellEl = document.createElement('button');
+          cellEl.type = 'button';
+          cellEl.id = `cell-${r}-${c}`;
+          cellEl.className = 'cell-hidden rounded-lg flex items-center justify-center font-mono font-extrabold select-none focus:outline-none';
+          cellEl.style.width = `${cellSize}px`;
+          cellEl.style.height = `${cellSize}px`;
+          cellEl.style.fontSize = `${Math.floor(cellSize * 0.52)}px`;
+
+          // Desktop Mouse Events
+          cellEl.addEventListener('mousedown', (e) => {
+            if (e.button === 0 && (gameState === 'idle' || gameState === 'playing')) {
+              document.getElementById('status-emoji').textContent = '😮';
+            }
+          });
+
+          cellEl.addEventListener('mouseup', () => {
+            if (gameState === 'idle' || gameState === 'playing') {
+              document.getElementById('status-emoji').textContent = '🙂';
+            }
+          });
+
+          cellEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (longPressTriggered) {
+              longPressTriggered = false;
+              return;
+            }
+            handlePrimaryAction(r, c);
+          });
+
+          cellEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+
+          // Mobile Touch Events (Long press to flag, cancels on scroll)
+          cellEl.addEventListener('touchstart', (e) => {
+            if (gameState !== 'idle' && gameState !== 'playing') return;
+            touchMoved = false;
+            longPressTriggered = false;
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+
+            longPressTimer = setTimeout(() => {
+              if (!touchMoved) {
+                longPressTriggered = true;
+                toggleFlag(r, c);
+                if (navigator.vibrate) navigator.vibrate(35);
+              }
+            }, 340);
+          }, { passive: true });
+
+          cellEl.addEventListener('touchmove', (e) => {
+            const touch = e.touches[0];
+            if (Math.abs(touch.clientX - touchStartX) > 10 || Math.abs(touch.clientY - touchStartY) > 10) {
+              touchMoved = true;
+              clearTimeout(longPressTimer);
+            }
+          }, { passive: true });
+
+          cellEl.addEventListener('touchend', () => {
+            clearTimeout(longPressTimer);
+          });
+
+          fragment.appendChild(cellEl);
+        }
+      }
+
+      boardEl.appendChild(fragment);
+    }
+
+    /**
+     * Player Actions: Dig, Chord, or Flag
+     */
+    function handlePrimaryAction(r, c) {
+      if (gameState === 'won' || gameState === 'lost') return;
+      const cell = board[r][c];
+
+      // Chording: Clicking an already revealed numbered cell
+      if (cell.isRevealed && cell.neighborMines > 0) {
+        chordCell(r, c);
+        return;
+      }
+
+      // If in Flag mode (via toggle bar), plant/remove flag
+      if (inputMode === 'flag') {
+        toggleFlag(r, c);
+        return;
+      }
+
+      if (cell.isFlagged || cell.isRevealed) return;
+
+      // First click initialization
+      if (gameState === 'idle') {
+        placeMines(r, c);
+        gameState = 'playing';
+        startTimer();
+      }
+
+      revealCell(r, c);
+    }
+
+    function toggleFlag(r, c) {
+      if (gameState !== 'idle' && gameState !== 'playing') return;
+      const cell = board[r][c];
+      if (cell.isRevealed) return;
+
+      cell.isFlagged = !cell.isFlagged;
+      flagsPlaced += cell.isFlagged ? 1 : -1;
+      sound.playFlag(cell.isFlagged);
+
+      const cellEl = document.getElementById(`cell-${r}-${c}`);
+      cellEl.innerHTML = cell.isFlagged ? SVG_FLAG : '';
+      updateMinesCounter();
+    }
+
+    /**
+     * Reveal Cell & BFS Cascade Flood Fill
+     */
+    function revealCell(startR, startC) {
+      const startCell = board[startR][startC];
+      if (startCell.isRevealed || startCell.isFlagged) return;
+
+      // Hit a mine!
+      if (startCell.isMine) {
+        startCell.exploded = true;
+        triggerGameOver(false);
+        return;
+      }
+
+      // BFS queue for cascade flood-fill with distance tracking
+      const queue = [{ r: startR, c: startC, dist: 0 }];
+      const visited = new Set([`${startR},${startC}`]);
+      let cellsOpenedNow = 0;
+
+      while (queue.length > 0) {
+        const { r, c, dist } = queue.shift();
+        const cell = board[r][c];
+
+        if (cell.isRevealed || cell.isFlagged || cell.isMine) continue;
+
+        cell.isRevealed = true;
+        revealedCount++;
+        cellsOpenedNow++;
+        paintRevealedCell(cell, dist);
+
+        // If 0 adjacent mines, expand to all 8 neighbors
+        if (cell.neighborMines === 0) {
+          forEachNeighbor(r, c, (nr, nc) => {
+            const key = `${nr},${nc}`;
+            if (!visited.has(key) && !board[nr][nc].isRevealed && !board[nr][nc].isFlagged) {
+              visited.add(key);
+              queue.push({ r: nr, c: nc, dist: dist + 1 });
+            }
+          });
+        }
+      }
+
+      if (cellsOpenedNow > 0) {
+        sound.playClick(cellsOpenedNow > 4 ? 540 : 420);
+      }
+
+      checkWinCondition();
+    }
+
+    /**
+     * Chording: Auto-reveal neighbors if adjacent flags match cell number
+     */
+    function chordCell(r, c) {
+      const cell = board[r][c];
+      if (!cell.isRevealed || cell.neighborMines === 0) return;
+
+      let adjacentFlags = 0;
+      const unflaggedNeighbors = [];
+
+      forEachNeighbor(r, c, (nr, nc) => {
+        const neighbor = board[nr][nc];
+        if (neighbor.isFlagged) {
+          adjacentFlags++;
+        } else if (!neighbor.isRevealed) {
+          unflaggedNeighbors.push(neighbor);
+        }
+      });
+
+      if (adjacentFlags === cell.neighborMines && unflaggedNeighbors.length > 0) {
+        let hitMine = false;
+        for (const n of unflaggedNeighbors) {
+          if (n.isMine) {
+            n.exploded = true;
+            hitMine = true;
+          }
+        }
+        if (hitMine) {
+          triggerGameOver(false);
+          return;
+        }
+        for (const n of unflaggedNeighbors) {
+          if (!n.isRevealed) revealCell(n.r, n.c);
+        }
+      }
+    }
+
+    function paintRevealedCell(cell, cascadeDist = 0) {
+      const cellEl = document.getElementById(`cell-${cell.r}-${cell.c}`);
+      cellEl.className = 'cell-revealed-anim rounded-lg flex items-center justify-center font-mono font-extrabold bg-slate-100/90 dark:bg-slate-800/75 border border-slate-200/70 dark:border-slate-700/50 select-none';
+      cellEl.style.animationDelay = `${Math.min(cascadeDist * 14, 240)}ms`;
+
+      if (cell.neighborMines > 0) {
+        cellEl.textContent = cell.neighborMines;
+        cellEl.classList.add(`num-${cell.neighborMines}`);
+      } else {
+        cellEl.textContent = '';
+      }
+    }
+
+    /**
+     * Win & Game Over Handling
+     */
+    function checkWinCondition() {
+      const totalSafeCells = config.rows * config.cols - config.mines;
+      if (revealedCount >= totalSafeCells) {
+        triggerGameOver(true);
+      }
+    }
+
+    function triggerGameOver(isWin) {
+      stopTimer();
+      gameState = isWin ? 'won' : 'lost';
+
+      const banner = document.getElementById('result-banner');
+      const iconEl = document.getElementById('result-icon');
+      const titleEl = document.getElementById('result-title');
+      const subEl = document.getElementById('result-subtitle');
+      const statusEmoji = document.getElementById('status-emoji');
+
+      banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-100', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/60', 'dark:border-rose-800', 'dark:text-rose-100');
+
+      if (isWin) {
+        sound.playWin();
+        statusEmoji.textContent = '😎';
+        // Auto-flag remaining unflagged mines
+        for (let r = 0; r < config.rows; r++) {
+          for (let c = 0; c < config.cols; c++) {
+            const cell = board[r][c];
+            if (cell.isMine && !cell.isFlagged) {
+              cell.isFlagged = true;
+              flagsPlaced++;
+              document.getElementById(`cell-${r}-${c}`).innerHTML = SVG_FLAG;
+            }
+          }
+        }
+        updateMinesCounter();
+
+        const isNewRecord = saveBestTime(currentDiffKey, timerSeconds);
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-100');
+        iconEl.textContent = isNewRecord ? '🏆' : '🎉';
+        titleEl.textContent = isNewRecord ? 'ทำลายสถิติใหม่! กู้ระเบิดสำเร็จ' : 'ยอดเยี่ยม! คุณกู้ระเบิดสำเร็จทั้งหมด';
+        subEl.textContent = `ใช้เวลาไปทั้งหมด ${timerSeconds} วินาที`;
+      } else {
+        sound.playExplosion();
+        statusEmoji.textContent = '😵';
+        document.getElementById('board-scroll-container').classList.add('shake-board');
+
+        // Reveal all mines & highlight wrong flags
+        for (let r = 0; r < config.rows; r++) {
+          for (let c = 0; c < config.cols; c++) {
+            const cell = board[r][c];
+            const cellEl = document.getElementById(`cell-${r}-${c}`);
+            if (cell.isMine && !cell.isFlagged) {
+              cellEl.className = cell.exploded
+                ? 'rounded-lg flex items-center justify-center bg-rose-600 text-white shadow-inner'
+                : 'rounded-lg flex items-center justify-center bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700';
+              cellEl.innerHTML = SVG_MINE;
+            } else if (!cell.isMine && cell.isFlagged) {
+              cellEl.className = 'rounded-lg flex items-center justify-center bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800';
+              cellEl.innerHTML = SVG_WRONG_FLAG;
+            }
+          }
+        }
+
+        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/60', 'dark:border-rose-800', 'dark:text-rose-100');
+        iconEl.textContent = '💥';
+        titleEl.textContent = 'ตูม! คุณเหยียบโดนระเบิด';
+        subEl.textContent = 'ลองสังเกตตัวเลขรอบข้างให้ดี แล้วเริ่มใหม่ได้เลย';
+      }
+    }
+
+    /**
+     * Timer & Counter Helpers
+     */
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        timerSeconds = Math.min(999, timerSeconds + 1);
+        document.getElementById('timer-display').textContent = String(timerSeconds).padStart(3, '0');
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateMinesCounter() {
+      const remaining = config.mines - flagsPlaced;
+      const formatted = remaining < 0
+        ? `-${String(Math.abs(remaining)).padStart(2, '0')}`
+        : String(remaining).padStart(3, '0');
+      document.getElementById('mines-counter').textContent = formatted;
+    }
+
+    /**
+     * Modals Logic (Custom Difficulty & Help)
+     */
+    function openCustomModal() {
+      document.getElementById('custom-rows').value = config.rows;
+      document.getElementById('custom-cols').value = config.cols;
+      document.getElementById('custom-mines').value = config.mines;
+      updateCustomLabels();
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomModal() {
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateCustomLabels() {
+      const r = parseInt(document.getElementById('custom-rows').value, 10);
+      const c = parseInt(document.getElementById('custom-cols').value, 10);
+      const minesSlider = document.getElementById('custom-mines');
+      const maxMines = Math.floor(r * c * 0.45);
+      minesSlider.max = maxMines;
+      if (parseInt(minesSlider.value, 10) > maxMines) {
+        minesSlider.value = maxMines;
+      }
+      document.getElementById('val-rows').textContent = r;
+      document.getElementById('val-cols').textContent = c;
+      document.getElementById('val-mines').textContent = minesSlider.value;
+    }
+
+    function applyCustomDifficulty() {
+      const rows = parseInt(document.getElementById('custom-rows').value, 10);
+      const cols = parseInt(document.getElementById('custom-cols').value, 10);
+      const mines = parseInt(document.getElementById('custom-mines').value, 10);
+      config = { rows, cols, mines, label: 'กำหนดเอง' };
+      closeCustomModal();
+      setDifficulty('custom');
+    }
+
+    function openHelpModal() {
+      const modal = document.getElementById('help-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHelpModal() {
+      const modal = document.getElementById('help-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
