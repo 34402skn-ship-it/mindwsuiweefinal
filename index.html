@@ -204,6 +204,17 @@
           <line x1="12" y1="17" x2="12.01" y2="17"></line>
         </svg>
       </button>
+
+      <!-- Account / Login Button -->
+      <button id="btn-auth" type="button" onclick="openAuthModal()" title="เข้าสู่ระบบ / บัญชีผู้เล่น"
+        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm shadow-emerald-600/20 active:scale-95 transition">
+        <svg id="auth-guest-icon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span id="auth-avatar" class="hidden w-5 h-5 rounded-full bg-white/25 text-white text-[11px] font-extrabold items-center justify-center shrink-0"></span>
+        <span id="auth-btn-label" class="hidden sm:inline max-w-[110px] truncate">เข้าสู่ระบบ</span>
+      </button>
     </div>
   </header>
 
@@ -508,6 +519,7 @@
           <input id="turso-player" type="text" maxlength="32"
             placeholder="เช่น Player"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+          <p id="turso-player-auth-note" class="hidden text-[11px] text-emerald-600 dark:text-emerald-400 mt-1"></p>
         </div>
       </div>
 
@@ -545,6 +557,195 @@
         </div>
         <div id="turso-records-list" class="max-h-36 overflow-y-auto space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
           <p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Register / Profile Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div>
+            <h3 id="auth-modal-title" class="text-base sm:text-lg font-extrabold leading-tight">เข้าสู่ระบบ</h3>
+            <p id="auth-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400">บันทึกสถิติไว้กับบัญชีของคุณ</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Logged-Out View: Login / Register Tabs -->
+      <div id="auth-guest-view">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
+          <button id="tab-login" type="button" onclick="switchAuthTab('login')"
+            class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+            เข้าสู่ระบบ
+          </button>
+          <button id="tab-register" type="button" onclick="switchAuthTab('register')"
+            class="py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+            สมัครสมาชิก
+          </button>
+        </div>
+
+        <div id="auth-status" class="hidden mb-3.5 p-3 rounded-xl text-xs font-medium border break-words"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3">
+          <div>
+            <label for="login-username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ชื่อผู้ใช้ (Username)</label>
+            <input id="login-username" type="text" autocomplete="username" required maxlength="20"
+              placeholder="กรอกชื่อผู้ใช้"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">รหัสผ่าน</label>
+            <div class="relative">
+              <input id="login-password" type="password" autocomplete="current-password" required
+                placeholder="กรอกรหัสผ่าน"
+                class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+              <button type="button" onclick="togglePasswordVisibility('login-password', this)" title="แสดง/ซ่อนรหัสผ่าน"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+                <svg class="w-4 h-4 icon-pw-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="w-4 h-4 icon-pw-hide hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-login-submit" type="submit"
+            class="w-full mt-1 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-600/20 active:scale-95 transition">
+            เข้าสู่ระบบ
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3">
+          <div>
+            <label for="reg-username" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ชื่อผู้ใช้ (Username)</label>
+            <input id="reg-username" type="text" autocomplete="username" required maxlength="20"
+              placeholder="เช่น somchai_99"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+            <p class="text-[11px] text-slate-400 mt-1">ใช้ตัวอักษร a–z, ตัวเลข 0–9 หรือ _ (3–20 ตัว)</p>
+          </div>
+
+          <div>
+            <label for="reg-display-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ชื่อที่แสดงในเกม (ไม่บังคับ)</label>
+            <input id="reg-display-name" type="text" maxlength="32"
+              placeholder="เช่น สมชาย นักกู้ระเบิด"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+          </div>
+
+          <div>
+            <label for="reg-password" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">รหัสผ่าน</label>
+            <div class="relative">
+              <input id="reg-password" type="password" autocomplete="new-password" required minlength="6"
+                placeholder="อย่างน้อย 6 ตัวอักษร"
+                class="w-full pl-3.5 pr-11 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+              <button type="button" onclick="togglePasswordVisibility('reg-password', this)" title="แสดง/ซ่อนรหัสผ่าน"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+                <svg class="w-4 h-4 icon-pw-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="w-4 h-4 icon-pw-hide hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="reg-confirm" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">ยืนยันรหัสผ่าน</label>
+            <input id="reg-confirm" type="password" autocomplete="new-password" required minlength="6"
+              placeholder="กรอกรหัสผ่านอีกครั้ง"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+          </div>
+
+          <button id="btn-reg-submit" type="submit"
+            class="w-full mt-1 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-600/20 active:scale-95 transition">
+            สร้างบัญชีและเข้าสู่ระบบ
+          </button>
+        </form>
+
+        <p class="text-[11px] text-center text-slate-400 mt-4">
+          ไม่ต้องเข้าสู่ระบบก็เล่นเกมได้ตามปกติ รหัสผ่านถูกเข้ารหัสก่อนส่งขึ้นฐานข้อมูล
+        </p>
+      </div>
+
+      <!-- Logged-In View: Profile & Personal Cloud Stats -->
+      <div id="auth-profile-view" class="hidden space-y-4">
+        <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70">
+          <div id="profile-avatar" class="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold text-xl flex items-center justify-center shrink-0 shadow-sm">
+            U
+          </div>
+          <div class="min-w-0 flex-1">
+            <p id="profile-display-heading" class="font-extrabold text-base text-slate-900 dark:text-white truncate">Player</p>
+            <p id="profile-username-label" class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">@user</p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-[10px] font-bold uppercase text-slate-400">ชนะทั้งหมด</p>
+            <p id="profile-total-wins" class="font-mono font-extrabold text-lg text-emerald-600 dark:text-emerald-400">-</p>
+          </div>
+        </div>
+
+        <!-- Personal Best Times Grid -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+            <p class="text-[11px] font-semibold text-slate-400">ง่าย</p>
+            <p id="profile-best-easy" class="font-mono font-bold text-sm text-slate-900 dark:text-white mt-0.5">--</p>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+            <p class="text-[11px] font-semibold text-slate-400">ปานกลาง</p>
+            <p id="profile-best-medium" class="font-mono font-bold text-sm text-slate-900 dark:text-white mt-0.5">--</p>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+            <p class="text-[11px] font-semibold text-slate-400">ยาก</p>
+            <p id="profile-best-hard" class="font-mono font-bold text-sm text-slate-900 dark:text-white mt-0.5">--</p>
+          </div>
+        </div>
+
+        <div id="profile-status" class="hidden p-3 rounded-xl text-xs font-medium border break-words"></div>
+
+        <!-- Update Display Name Form -->
+        <form id="profile-name-form" onsubmit="handleUpdateDisplayName(event)" class="space-y-2">
+          <label for="profile-display-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+            เปลี่ยนชื่อที่แสดงในเกม
+          </label>
+          <div class="flex gap-2">
+            <input id="profile-display-name" type="text" maxlength="32" required
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+            <button id="btn-profile-save" type="submit"
+              class="px-4 py-2 rounded-xl font-bold text-xs bg-emerald-600 text-white hover:bg-emerald-500 active:scale-95 transition shrink-0">
+              บันทึก
+            </button>
+          </div>
+        </form>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 gap-2">
+          <button id="btn-profile-sync" type="button" onclick="syncLocalBestsFromProfile()"
+            class="w-full py-2.5 px-3 rounded-xl font-semibold text-xs bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition">
+            ซิงค์สถิติสูงสุดในเครื่องเข้าบัญชีนี้
+          </button>
+          <button id="btn-profile-logout" type="button" onclick="handleLogout()"
+            class="w-full py-2.5 px-3 rounded-xl font-bold text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-100 dark:hover:bg-rose-900/50 active:scale-95 transition">
+            ออกจากระบบ
+          </button>
         </div>
       </div>
     </div>
@@ -712,6 +913,7 @@
 
     const TURSO_PLAYER_STORAGE_KEY = 'ms_turso_player_name';
     const TURSO_STORAGE_KEY = 'ms_turso_config';
+    const AUTH_SESSION_STORAGE_KEY = 'ms_auth_session';
     let tursoConfig = {
       url: LOCKED_TURSO_CREDENTIALS.url,
       token: LOCKED_TURSO_CREDENTIALS.token,
@@ -722,77 +924,234 @@
       message: 'กำลังเชื่อมต่อฐานข้อมูลอัตโนมัติ...',
       type: 'info',
     };
+    let tursoSchemaReady = false;
+    let tursoSchemaPromise = null;
+    let currentUser = null; // { id, username, displayName }
+    let authActiveTab = 'login';
 
     /**
-     * Lightweight Turso Database Client (libSQL Hrana over HTTP v2 pipeline)
-     * Uses only native fetch() so it runs directly inside a single HTML file.
+     * Client-side salted password hashing using Web Crypto PBKDF2-SHA256
+     */
+    class PasswordCrypto {
+      static randomSaltHex(byteLength = 16) {
+        const bytes = new Uint8Array(byteLength);
+        crypto.getRandomValues(bytes);
+        return PasswordCrypto.bytesToHex(bytes);
+      }
+
+      static bytesToHex(bytes) {
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      static hexToBytes(hex) {
+        const clean = hex.trim();
+        const bytes = new Uint8Array(clean.length / 2);
+        for (let i = 0; i < bytes.length; i++) {
+          bytes[i] = parseInt(clean.substr(i * 2, 2), 16);
+        }
+        return bytes;
+      }
+
+      static constantTimeEqual(a, b) {
+        if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+          return false;
+        }
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) {
+          diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        }
+        return diff === 0;
+      }
+
+      static async hashPassword(password, saltHex) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error('เบราว์เซอร์ไม่รองรับการเข้ารหัส (โปรดเปิดแอปผ่าน HTTPS หรือ localhost)');
+        }
+        const encoder = new TextEncoder();
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          encoder.encode(password),
+          { name: 'PBKDF2' },
+          false,
+          ['deriveBits']
+        );
+        const derivedBits = await window.crypto.subtle.deriveBits(
+          {
+            name: 'PBKDF2',
+            salt: PasswordCrypto.hexToBytes(saltHex),
+            iterations: 100000,
+            hash: 'SHA-256',
+          },
+          keyMaterial,
+          256
+        );
+        return `pbkdf2$${PasswordCrypto.bytesToHex(new Uint8Array(derivedBits))}`;
+      }
+
+      static async verifyPassword(password, saltHex, storedHash) {
+        const computed = await PasswordCrypto.hashPassword(password, saltHex);
+        return PasswordCrypto.constantTimeEqual(computed, storedHash);
+      }
+    }
+
+    // Touch long-press tracking
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    let touchMoved = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    // Inline SVG Icons for Grid Cells
+    const SVG_FLAG = `
+      <svg class="flag-anim w-[60%] h-[60%] text-rose-500 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+        <line x1="4" y1="22" x2="4" y2="15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`;
+
+    const SVG_MINE = `
+      <svg class="w-[62%] h-[62%] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5" fill="currentColor"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>
+      </svg>`;
+
+    const SVG_WRONG_FLAG = `
+      <svg class="w-[62%] h-[62%] text-rose-600 dark:text-rose-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" fill="currentColor" fill-opacity="0.25"/>
+        <line x1="4" y1="22" x2="4" y2="15"/>
+        <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2.6"/>
+        <line x1="20" y1="4" x2="4" y2="20" stroke="currentColor" stroke-width="2.6"/>
+      </svg>`;
+
+    /**
+     * Turso SQL-over-HTTP Client (/v2/pipeline)
      */
     class TursoClient {
       /**
-       * Normalize libsql://, turso://, or raw host URLs to https:// base URL
+       * Convert libsql:// or turso:// URLs into HTTPS base URLs
        */
       static normalizeHttpUrl(rawUrl) {
-        let cleaned = (rawUrl || '').trim();
-        if (!cleaned) {
-          throw new Error('กรุณากรอก Turso Database URL');
+        const trimmed = String(rawUrl || '').trim();
+        if (!trimmed) {
+          throw new Error('ไม่ได้ระบุ Turso Database URL');
         }
-        if (cleaned.startsWith('libsql://')) {
-          cleaned = 'https://' + cleaned.slice('libsql://'.length);
-        } else if (cleaned.startsWith('turso://')) {
-          cleaned = 'https://' + cleaned.slice('turso://'.length);
-        } else if (!/^https?:\/\//i.test(cleaned)) {
-          cleaned = 'https://' + cleaned;
-        }
-        // Strip trailing /v2/pipeline or slashes if user pasted full endpoint
-        cleaned = cleaned.replace(/\/v2\/pipeline\/?$/i, '').replace(/\/+$/, '');
-
-        let parsed;
-        try {
-          parsed = new URL(cleaned);
-        } catch (e) {
-          throw new Error('รูปแบบ URL ไม่ถูกต้อง');
-        }
-        if (!parsed.hostname) {
-          throw new Error('ไม่พบชื่อโฮสต์ใน Database URL');
-        }
-        return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
+        return trimmed
+          .replace(/^(libsql|turso):\/\//i, 'https://')
+          .replace(/\/+$/, '');
       }
 
       /**
-       * Convert JavaScript primitive into Turso HTTP v2 typed argument
+       * Encode JS values into Turso pipeline positional argument format
        */
-      static toArg(value) {
-        if (value === null || value === undefined) {
+      static encodeArg(val) {
+        if (val === null || val === undefined) {
           return { type: 'null' };
         }
-        if (typeof value === 'number') {
-          if (Number.isInteger(value)) {
-            return { type: 'integer', value: String(value) };
-          }
-          return { type: 'float', value: String(value) };
+        if (typeof val === 'boolean') {
+          return { type: 'integer', value: val ? '1' : '0' };
         }
-        return { type: 'text', value: String(value) };
+        if (typeof val === 'number') {
+          if (!Number.isFinite(val)) {
+            return { type: 'null' };
+          }
+          if (Number.isInteger(val)) {
+            return { type: 'integer', value: String(val) };
+          }
+          return { type: 'float', value: val };
+        }
+        return { type: 'text', value: String(val) };
       }
 
       /**
-       * Convert Turso HTTP v2 execute result into array of plain objects
+       * Execute one or more SQL statements in a single HTTP pipeline request
        */
-      static parseRows(result) {
-        if (!result || !Array.isArray(result.cols) || !Array.isArray(result.rows)) {
+      static async executePipeline(rawUrl, token, statements = []) {
+        const baseUrl = TursoClient.normalizeHttpUrl(rawUrl);
+        const endpoint = `${baseUrl}/v2/pipeline`;
+
+        const requests = statements.map((stmt) => {
+          const payload = { sql: stmt.sql };
+          if (Array.isArray(stmt.args) && stmt.args.length > 0) {
+            payload.args = stmt.args.map((arg) => TursoClient.encodeArg(arg));
+          }
+          return { type: 'execute', stmt: payload };
+        });
+        requests.push({ type: 'close' });
+
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        const startTime = performance.now();
+
+        let response;
+        try {
+          response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${String(token || '').trim()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ requests }),
+            signal: controller ? controller.signal : undefined,
+          });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('การเชื่อมต่อฐานข้อมูลหมดเวลา (Timeout)');
+          }
+          throw err;
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
+        }
+
+        const latencyMs = Math.round(performance.now() - startTime);
+
+        if (!response.ok) {
+          let detail = '';
+          try {
+            const errText = await response.text();
+            detail = errText ? `: ${errText.slice(0, 180)}` : '';
+          } catch (e) {}
+          throw new Error(`HTTP ${response.status}${detail}`);
+        }
+
+        const data = await response.json();
+        const results = Array.isArray(data.results) ? data.results : [];
+        const outputs = [];
+
+        for (let i = 0; i < statements.length; i++) {
+          const item = results[i];
+          if (!item) {
+            outputs.push(null);
+            continue;
+          }
+          if (item.type === 'error') {
+            const msg = (item.error && item.error.message) || 'เกิดข้อผิดพลาดในการรันคำสั่ง SQL';
+            throw new Error(msg);
+          }
+          outputs.push(item.response && item.response.result ? item.response.result : null);
+        }
+
+        return { outputs, latencyMs, baseUrl };
+      }
+
+      /**
+       * Convert a Turso execute result into an array of plain JS objects
+       */
+      static parseRows(execResult) {
+        if (!execResult || !Array.isArray(execResult.cols) || !Array.isArray(execResult.rows)) {
           return [];
         }
-        const colNames = result.cols.map((c) => c.name);
-        return result.rows.map((row) => {
+        const colNames = execResult.cols.map((c) => c.name);
+        return execResult.rows.map((row) => {
           const obj = {};
-          row.forEach((cell, idx) => {
+          colNames.forEach((name, idx) => {
+            const cell = row[idx];
             if (!cell || cell.type === 'null') {
-              obj[colNames[idx]] = null;
+              obj[name] = null;
             } else if (cell.type === 'integer') {
-              obj[colNames[idx]] = parseInt(cell.value, 10);
+              obj[name] = parseInt(cell.value, 10);
             } else if (cell.type === 'float') {
-              obj[colNames[idx]] = parseFloat(cell.value);
+              obj[name] = Number(cell.value);
             } else {
-              obj[colNames[idx]] = cell.value;
+              obj[name] = cell.value;
             }
           });
           return obj;
@@ -800,90 +1159,14 @@
       }
 
       /**
-       * Execute one or more SQL statements via POST /v2/pipeline
-       */
-      static async executePipeline(url, token, statements, timeoutMs = 10000) {
-        const baseUrl = TursoClient.normalizeHttpUrl(url);
-        const cleanToken = (token || '').trim();
-        if (!cleanToken) {
-          throw new Error('กรุณากรอก Auth Token');
-        }
-
-        const requests = statements.map((s) => {
-          const stmt = { sql: s.sql };
-          if (Array.isArray(s.args) && s.args.length > 0) {
-            stmt.args = s.args.map((a) => TursoClient.toArg(a));
-          }
-          return { type: 'execute', stmt };
-        });
-        // Always close the remote stream after the batch finishes
-        requests.push({ type: 'close' });
-
-        const controller = new AbortController();
-        const timerId = setTimeout(() => controller.abort(), timeoutMs);
-
-        try {
-          const startedAt = performance.now();
-          const response = await fetch(`${baseUrl}/v2/pipeline`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${cleanToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ requests }),
-            signal: controller.signal,
-          });
-          const latencyMs = Math.round(performance.now() - startedAt);
-
-          if (!response.ok) {
-            if (response.status === 401 || response.status === 403) {
-              throw new Error(`Auth Token ไม่ถูกต้องหรือไม่มีสิทธิ์เข้าถึง (HTTP ${response.status})`);
-            }
-            if (response.status === 404) {
-              throw new Error('ไม่พบฐานข้อมูลตาม URL ที่ระบุ (HTTP 404)');
-            }
-            const errText = await response.text().catch(() => '');
-            throw new Error(`เชื่อมต่อล้มเหลว (HTTP ${response.status})${errText ? ': ' + errText.slice(0, 100) : ''}`);
-          }
-
-          const payload = await response.json();
-          if (!payload || !Array.isArray(payload.results)) {
-            throw new Error('รูปแบบข้อมูลตอบกลับจาก Turso ไม่ถูกต้อง');
-          }
-
-          // Check every SQL execution result for errors
-          const outputs = [];
-          for (let i = 0; i < statements.length; i++) {
-            const item = payload.results[i];
-            if (!item || item.type === 'error') {
-              const msg = item && item.error && item.error.message ? item.error.message : 'SQL Error';
-              throw new Error(`SQL ผิดพลาด: ${msg}`);
-            }
-            outputs.push(item.response && item.response.result ? item.response.result : null);
-          }
-
-          return { outputs, latencyMs, baseUrl };
-        } catch (err) {
-          if (err.name === 'AbortError') {
-            throw new Error('หมดเวลาการเชื่อมต่อ (Timeout 10 วินาที)');
-          }
-          if (err.name === 'TypeError') {
-            throw new Error('ไม่สามารถส่งคำขอได้ โปรดตรวจสอบ URL, อินเทอร์เน็ต หรือการบล็อก CORS');
-          }
-          throw err;
-        } finally {
-          clearTimeout(timerId);
-        }
-      }
-
-      /**
-       * Ensure the scores table exists
+       * Ensure the scores & users tables exist and migrate user_id column if needed
        */
       static async ensureSchema(url, token) {
-        const createSql = `
+        const createScoresSql = `
           CREATE TABLE IF NOT EXISTS minesuiwee_scores (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             player_name TEXT NOT NULL,
+            user_id INTEGER,
             difficulty TEXT NOT NULL,
             rows INTEGER NOT NULL,
             cols INTEGER NOT NULL,
@@ -892,71 +1175,41 @@
             created_at TEXT DEFAULT (datetime('now'))
           )
         `;
-        return TursoClient.executePipeline(url, token, [
+        const createUsersSql = `
+          CREATE TABLE IF NOT EXISTS minesuiwee_users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            display_name TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TEXT DEFAULT (datetime('now'))
+          )
+        `;
+        const res = await TursoClient.executePipeline(url, token, [
           { sql: 'SELECT 1 AS ok' },
-          { sql: createSql },
+          { sql: createScoresSql },
+          { sql: createUsersSql },
+          { sql: 'PRAGMA table_info(minesuiwee_scores)' },
         ]);
+
+        // Migrate existing scores tables created before the login system
+        const columns = TursoClient.parseRows(res.outputs[3]);
+        const hasUserId = columns.some((col) => col.name === 'user_id');
+        const migrationStmts = [];
+        if (!hasUserId) {
+          migrationStmts.push({ sql: 'ALTER TABLE minesuiwee_scores ADD COLUMN user_id INTEGER' });
+        }
+        migrationStmts.push({
+          sql: 'CREATE INDEX IF NOT EXISTS idx_scores_user_id ON minesuiwee_scores(user_id)',
+        });
+        await TursoClient.executePipeline(url, token, migrationStmts);
+
+        tursoSchemaReady = true;
+        return res;
       }
 
       static isConfigured() {
         return Boolean(LOCKED_TURSO_CREDENTIALS.url && LOCKED_TURSO_CREDENTIALS.token);
-      }
-    }
-
-    // Touch long-press tracking
-    let longPressTimer = null;
-    let touchMoved = false;
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let longPressTriggered = false;
-
-    // SVG Templates
-    const SVG_FLAG = `
-      <svg class="w-[62%] h-[62%] text-rose-500 flag-anim pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M5 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
-        <line x1="5" y1="22" x2="5" y2="15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-      </svg>`;
-
-    const SVG_MINE = `
-      <svg class="w-[66%] h-[66%] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
-        <circle cx="12" cy="12" r="5" fill="currentColor"/>
-        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>
-      </svg>`;
-
-    const SVG_WRONG_FLAG = `
-      <div class="relative w-full h-full flex items-center justify-center pointer-events-none">
-        ${SVG_FLAG}
-        <svg class="absolute w-[75%] h-[75%] text-slate-900 dark:text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
-          <line x1="5" y1="5" x2="19" y2="19"></line>
-          <line x1="19" y1="5" x2="5" y2="19"></line>
-        </svg>
-      </div>`;
-
-    /**
-     * Initialize App on Load
-     */
-    window.addEventListener('DOMContentLoaded', () => {
-      loadPreferences();
-      setInputMode('dig');
-      setDifficulty('easy');
-      // Automatically connect to the locked Turso database on load (non-blocking)
-      autoConnectTurso();
-    });
-
-    function loadPreferences() {
-      try {
-        const savedTimes = localStorage.getItem('ms_best_times');
-        if (savedTimes) {
-          bestTimes = { ...bestTimes, ...JSON.parse(savedTimes) };
-        }
-        const savedTheme = localStorage.getItem('ms_theme');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-          document.documentElement.classList.add('dark');
-          updateThemeIcons(true);
-        }
-        loadTursoConfig();
-      } catch (e) {
-        console.warn('Storage unavailable:', e);
       }
     }
 
@@ -976,10 +1229,50 @@
 
     function updateBestTimeDisplay() {
       const el = document.getElementById('best-time-display');
-      if (['easy', 'medium', 'hard'].includes(currentDiffKey) && bestTimes[currentDiffKey] !== null) {
-        el.textContent = `${bestTimes[currentDiffKey]} วินาที`;
-      } else {
+      if (!el) return;
+      if (!['easy', 'medium', 'hard'].includes(currentDiffKey)) {
         el.textContent = '--';
+        return;
+      }
+      const best = bestTimes[currentDiffKey];
+      el.textContent = best !== null && typeof best === 'number' ? `${best} วิ` : '--';
+    }
+
+    /**
+     * Load theme, best times, locked Turso player name, and login session
+     */
+    function loadSavedPreferences() {
+      try {
+        const savedTheme = localStorage.getItem('ms_theme');
+        if (savedTheme === 'dark') {
+          document.documentElement.classList.add('dark');
+          updateThemeIcons(true);
+        } else if (savedTheme === 'light') {
+          document.documentElement.classList.remove('dark');
+          updateThemeIcons(false);
+        } else {
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', prefersDark);
+          updateThemeIcons(prefersDark);
+        }
+
+        const savedBests = localStorage.getItem('ms_best_times');
+        if (savedBests) {
+          const parsed = JSON.parse(savedBests);
+          if (parsed && typeof parsed === 'object') {
+            ['easy', 'medium', 'hard'].forEach((k) => {
+              if (typeof parsed[k] === 'number' && Number.isFinite(parsed[k])) {
+                bestTimes[k] = parsed[k];
+              }
+            });
+          }
+        }
+
+        loadTursoConfig();
+        loadAuthSession();
+        updateAuthHeaderUI();
+      } catch (e) {
+        console.warn('Storage unavailable:', e);
       }
     }
 
@@ -1643,16 +1936,17 @@
       updateTursoBadge('connecting');
 
       try {
-        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(
-          LOCKED_TURSO_CREDENTIALS.url,
-          LOCKED_TURSO_CREDENTIALS.token
-        );
+        const { latencyMs, baseUrl } = await ensureTursoSchemaReady();
         tursoLastStatus = {
           state: 'connected',
-          message: `เชื่อมต่ออัตโนมัติสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores`,
+          message: `เชื่อมต่ออัตโนมัติสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores & minesuiwee_users`,
           type: 'success',
         };
         updateTursoBadge('connected');
+        // Re-verify persisted login session once DB is reachable
+        if (currentUser) {
+          await verifyAuthSession();
+        }
       } catch (err) {
         tursoLastStatus = {
           state: 'error',
@@ -1662,6 +1956,24 @@
         updateTursoBadge('error');
         console.warn('Turso auto-connect failed:', err);
       }
+    }
+
+    /**
+     * Guarantee schema setup runs once (and retries after errors)
+     */
+    async function ensureTursoSchemaReady() {
+      if (tursoSchemaReady) {
+        return { latencyMs: 0, baseUrl: TursoClient.normalizeHttpUrl(LOCKED_TURSO_CREDENTIALS.url) };
+      }
+      if (!tursoSchemaPromise) {
+        tursoSchemaPromise = TursoClient.ensureSchema(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token
+        ).finally(() => {
+          tursoSchemaPromise = null;
+        });
+      }
+      return tursoSchemaPromise;
     }
 
     function updateTursoBadge(overrideState = null) {
@@ -1700,15 +2012,20 @@
     }
 
     function openTursoModal() {
-      // Always display immutable credentials regardless of DOM tampering
       document.getElementById('turso-url').value = LOCKED_TURSO_CREDENTIALS.url;
-      const tokenInput = document.getElementById('turso-token');
-      tokenInput.value = LOCKED_TURSO_CREDENTIALS.token;
-      tokenInput.type = 'password';
-      document.getElementById('icon-eye-open').classList.remove('hidden');
-      document.getElementById('icon-eye-closed').classList.add('hidden');
-
-      document.getElementById('turso-player').value = tursoConfig.playerName === 'Player' ? '' : tursoConfig.playerName;
+      document.getElementById('turso-token').value = LOCKED_TURSO_CREDENTIALS.token;
+      document.getElementById('turso-player').value = currentUser
+        ? currentUser.displayName
+        : (tursoConfig.playerName === 'Player' ? '' : tursoConfig.playerName);
+      const authNote = document.getElementById('turso-player-auth-note');
+      if (authNote) {
+        if (currentUser) {
+          authNote.textContent = `เข้าสู่ระบบเป็น @${currentUser.username} อยู่ สถิติจะบันทึกด้วยชื่อบัญชีของคุณอัตโนมัติ`;
+          authNote.classList.remove('hidden');
+        } else {
+          authNote.classList.add('hidden');
+        }
+      }
       updateTursoBadge(tursoLastStatus.state);
       setTursoStatus(tursoLastStatus.message, tursoLastStatus.type);
 
@@ -1798,19 +2115,26 @@
     async function syncWinToTurso(diffKey, rows, cols, mines, seconds) {
       if (!TursoClient.isConfigured()) return;
 
+      const activeName = currentUser ? currentUser.displayName : (tursoConfig.playerName || 'Player');
+      const activeUserId = currentUser ? currentUser.id : null;
+
       try {
+        await ensureTursoSchemaReady();
         await TursoClient.executePipeline(
           LOCKED_TURSO_CREDENTIALS.url,
           LOCKED_TURSO_CREDENTIALS.token,
           [
             {
-              sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
-                    VALUES (?, ?, ?, ?, ?, ?)`,
-              args: [tursoConfig.playerName || 'Player', diffKey, rows, cols, mines, seconds],
+              sql: `INSERT INTO minesuiwee_scores (player_name, user_id, difficulty, rows, cols, mines, time_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              args: [activeName, activeUserId, diffKey, rows, cols, mines, seconds],
             },
           ]
         );
-        showToast('บันทึกสถิติลง Turso แล้ว', 'success');
+        showToast(
+          currentUser ? `บันทึกสถิติเข้าบัญชี ${activeName} แล้ว` : 'บันทึกสถิติลง Turso แล้ว',
+          'success'
+        );
       } catch (err) {
         console.warn('Turso sync failed:', err);
         showToast('บันทึกสถิติลง Turso ไม่สำเร็จ', 'error');
@@ -1820,95 +2144,593 @@
     /**
      * Push existing localStorage best times to Turso without duplicating identical entries
      */
-    async function syncLocalBestsToTurso() {
-      const player = tursoConfig.playerName || 'Player';
+    async function syncLocalBestsToTurso(statusTarget = 'turso') {
+      const player = currentUser ? currentUser.displayName : (tursoConfig.playerName || 'Player');
+      const activeUserId = currentUser ? currentUser.id : null;
+      const reportStatus = (msg, type) => {
+        if (statusTarget === 'profile') {
+          setAuthStatus('profile-status', msg, type);
+        } else {
+          setTursoStatus(msg, type);
+        }
+      };
+
       const statements = [];
       ['easy', 'medium', 'hard'].forEach((key) => {
         const sec = bestTimes[key];
         if (sec !== null && typeof sec === 'number') {
           const d = DIFFICULTIES[key];
           statements.push({
-            sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
-                  SELECT ?, ?, ?, ?, ?, ?
+            sql: `INSERT INTO minesuiwee_scores (player_name, user_id, difficulty, rows, cols, mines, time_seconds)
+                  SELECT ?, ?, ?, ?, ?, ?, ?
                   WHERE NOT EXISTS (
                     SELECT 1 FROM minesuiwee_scores
-                    WHERE player_name = ? AND difficulty = ? AND time_seconds = ?
+                    WHERE player_name = ? AND user_id IS ? AND difficulty = ? AND time_seconds = ?
                   )`,
-            args: [player, key, d.rows, d.cols, d.mines, sec, player, key, sec],
+            args: [player, activeUserId, key, d.rows, d.cols, d.mines, sec, player, activeUserId, key, sec],
           });
         }
       });
 
       if (statements.length === 0) {
-        setTursoStatus('ยังไม่มีสถิติสูงสุดในเครื่องให้ซิงค์', 'info');
+        reportStatus('ยังไม่มีสถิติสูงสุดในเครื่องให้ซิงค์', 'info');
         return;
       }
 
       setTursoBusy(true);
+      setAuthBusy(true);
       try {
+        await ensureTursoSchemaReady();
         const { outputs } = await TursoClient.executePipeline(
           LOCKED_TURSO_CREDENTIALS.url,
           LOCKED_TURSO_CREDENTIALS.token,
           statements
         );
         const insertedCount = outputs.reduce((sum, out) => sum + ((out && out.affected_row_count) || 0), 0);
-        setTursoStatus(
+        reportStatus(
           insertedCount > 0
             ? `ซิงค์สถิติใหม่ขึ้น Turso จำนวน ${insertedCount} รายการแล้ว`
-            : 'สถิติในเครื่องทั้งหมดมีอยู่ใน Turso แล้ว',
+            : 'สถิติในเครื่องทั้งหมดมีอยู่ในฐานข้อมูลแล้ว',
           'success'
         );
-        await loadTursoLeaderboard();
+        if (statusTarget === 'profile') {
+          await loadUserCloudStats();
+        } else {
+          await loadTursoLeaderboard();
+        }
       } catch (err) {
-        setTursoStatus(`ซิงค์ไม่สำเร็จ: ${err.message}`, 'error');
+        reportStatus(`ซิงค์ไม่สำเร็จ: ${err.message}`, 'error');
       } finally {
         setTursoBusy(false);
+        setAuthBusy(false);
       }
     }
 
     /**
-     * Fetch Top 5 fastest records from Turso for quick verification inside the modal
+     * Authentication & User Profile Management (backed by Turso minesuiwee_users)
      */
-    async function loadTursoLeaderboard() {
-      const listEl = document.getElementById('turso-records-list');
-      listEl.innerHTML = '<p class="text-center py-2">กำลังโหลดข้อมูล...</p>';
+    function getInitialCharacter(name) {
+      const clean = (name || 'U').trim();
+      if (!clean) return 'U';
+      try {
+        if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+          const seg = new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(clean);
+          const first = seg[Symbol.iterator]().next();
+          if (first && first.value) return first.value.segment.toUpperCase();
+        }
+      } catch (e) {}
+      return Array.from(clean)[0].toUpperCase();
+    }
+
+    function loadAuthSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+        if (!raw) {
+          currentUser = null;
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && Number.isInteger(parsed.id) && typeof parsed.username === 'string' && parsed.username.trim()) {
+          currentUser = {
+            id: parsed.id,
+            username: parsed.username.trim(),
+            displayName: (parsed.displayName || parsed.username).trim().slice(0, 32),
+          };
+        } else {
+          currentUser = null;
+        }
+      } catch (e) {
+        currentUser = null;
+      }
+    }
+
+    function saveAuthSession(user) {
+      currentUser = {
+        id: Number(user.id),
+        username: String(user.username).trim(),
+        displayName: String(user.displayName || user.username).trim().slice(0, 32),
+      };
+      try {
+        localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(currentUser));
+      } catch (e) {
+        console.warn('Unable to save auth session:', e);
+      }
+      updateAuthHeaderUI();
+    }
+
+    function clearAuthSession() {
+      currentUser = null;
+      try {
+        localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      } catch (e) {}
+      updateAuthHeaderUI();
+    }
+
+    /**
+     * Confirm cached session still exists in Turso; keep session on transient network errors
+     */
+    async function verifyAuthSession() {
+      if (!currentUser) return;
       try {
         const { outputs } = await TursoClient.executePipeline(
           LOCKED_TURSO_CREDENTIALS.url,
           LOCKED_TURSO_CREDENTIALS.token,
           [
             {
-              sql: `SELECT player_name, difficulty, rows, cols, time_seconds, created_at
+              sql: 'SELECT id, username, display_name FROM minesuiwee_users WHERE id = ? AND username = ? LIMIT 1',
+              args: [currentUser.id, currentUser.username],
+            },
+          ]
+        );
+        const rows = TursoClient.parseRows(outputs[0]);
+        if (rows.length === 0) {
+          clearAuthSession();
+          showToast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'info');
+          return;
+        }
+        saveAuthSession({
+          id: rows[0].id,
+          username: rows[0].username,
+          displayName: rows[0].display_name,
+        });
+      } catch (err) {
+        console.warn('Auth session verification skipped:', err);
+      }
+    }
+
+    function updateAuthHeaderUI() {
+      const btn = document.getElementById('btn-auth');
+      const guestIcon = document.getElementById('auth-guest-icon');
+      const avatar = document.getElementById('auth-avatar');
+      const label = document.getElementById('auth-btn-label');
+      if (!btn || !guestIcon || !avatar || !label) return;
+
+      if (currentUser) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700/80 hover:bg-emerald-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition';
+        btn.title = `บัญชีของฉัน: ${currentUser.displayName} (@${currentUser.username})`;
+        guestIcon.classList.add('hidden');
+        avatar.textContent = getInitialCharacter(currentUser.displayName);
+        avatar.classList.remove('hidden');
+        avatar.classList.add('flex', 'bg-emerald-600', 'text-white');
+        avatar.classList.remove('bg-white/25');
+        label.textContent = currentUser.displayName;
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm shadow-emerald-600/20 active:scale-95 transition';
+        btn.title = 'เข้าสู่ระบบ / สมัครสมาชิก';
+        guestIcon.classList.remove('hidden');
+        avatar.classList.add('hidden');
+        avatar.classList.remove('flex', 'bg-emerald-600');
+        label.textContent = 'เข้าสู่ระบบ';
+      }
+    }
+
+    function setAuthStatus(elId, message, type = 'info') {
+      const box = document.getElementById(elId);
+      if (!box) return;
+      if (!message) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      if (type === 'success') {
+        box.className = `${elId === 'auth-status' ? 'mb-3.5 ' : ''}p-3 rounded-xl text-xs font-medium border break-words bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200`;
+      } else if (type === 'error') {
+        box.className = `${elId === 'auth-status' ? 'mb-3.5 ' : ''}p-3 rounded-xl text-xs font-medium border break-words bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200`;
+      } else {
+        box.className = `${elId === 'auth-status' ? 'mb-3.5 ' : ''}p-3 rounded-xl text-xs font-medium border break-words bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200`;
+      }
+      box.textContent = message;
+    }
+
+    function setAuthBusy(isBusy) {
+      ['btn-login-submit', 'btn-reg-submit', 'btn-profile-save', 'btn-profile-sync', 'btn-profile-logout'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = isBusy;
+          el.classList.toggle('opacity-60', isBusy);
+          el.classList.toggle('cursor-not-allowed', isBusy);
+        }
+      });
+    }
+
+    function switchAuthTab(tab) {
+      authActiveTab = tab === 'register' ? 'register' : 'login';
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+      const title = document.getElementById('auth-modal-title');
+      const subtitle = document.getElementById('auth-modal-subtitle');
+
+      setAuthStatus('auth-status', '');
+
+      if (authActiveTab === 'login') {
+        tabLogin.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs transition';
+        tabReg.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+        title.textContent = 'เข้าสู่ระบบ';
+        subtitle.textContent = 'บันทึกสถิติไว้กับบัญชีของคุณ';
+      } else {
+        tabReg.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs transition';
+        tabLogin.className = 'py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        title.textContent = 'สมัครสมาชิก';
+        subtitle.textContent = 'สร้างบัญชีใหม่เพื่อเก็บสถิติบนคลาวด์';
+      }
+    }
+
+    function openAuthModal(preferredTab = 'login') {
+      renderAuthModalView(preferredTab);
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderAuthModalView(preferredTab = 'login') {
+      const guestView = document.getElementById('auth-guest-view');
+      const profileView = document.getElementById('auth-profile-view');
+      const title = document.getElementById('auth-modal-title');
+      const subtitle = document.getElementById('auth-modal-subtitle');
+
+      setAuthStatus('auth-status', '');
+      setAuthStatus('profile-status', '');
+
+      if (currentUser) {
+        guestView.classList.add('hidden');
+        profileView.classList.remove('hidden');
+        title.textContent = 'บัญชีผู้เล่น';
+        subtitle.textContent = 'จัดการโปรไฟล์และสถิติส่วนตัว';
+
+        document.getElementById('profile-avatar').textContent = getInitialCharacter(currentUser.displayName);
+        document.getElementById('profile-display-heading').textContent = currentUser.displayName;
+        document.getElementById('profile-username-label').textContent = `@${currentUser.username}`;
+        document.getElementById('profile-display-name').value = currentUser.displayName;
+        loadUserCloudStats();
+      } else {
+        profileView.classList.add('hidden');
+        guestView.classList.remove('hidden');
+        switchAuthTab(preferredTab);
+      }
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input || !btnEl) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      const showIcon = btnEl.querySelector('.icon-pw-show');
+      const hideIcon = btnEl.querySelector('.icon-pw-hide');
+      if (showIcon) showIcon.classList.toggle('hidden', show);
+      if (hideIcon) hideIcon.classList.toggle('hidden', !show);
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!username || !password) {
+        setAuthStatus('auth-status', 'กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบถ้วน', 'error');
+        return;
+      }
+
+      setAuthBusy(true);
+      setAuthStatus('auth-status', 'กำลังตรวจสอบข้อมูลบัญชี...', 'info');
+      try {
+        await ensureTursoSchemaReady();
+        const { outputs } = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: `SELECT id, username, display_name, password_salt, password_hash
+                    FROM minesuiwee_users
+                    WHERE username = ?
+                    LIMIT 1`,
+              args: [username],
+            },
+          ]
+        );
+        const rows = TursoClient.parseRows(outputs[0]);
+        if (rows.length === 0) {
+          setAuthStatus('auth-status', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+          return;
+        }
+
+        const userRow = rows[0];
+        const isMatch = await PasswordCrypto.verifyPassword(
+          password,
+          userRow.password_salt,
+          userRow.password_hash
+        );
+        if (!isMatch) {
+          setAuthStatus('auth-status', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+          return;
+        }
+
+        saveAuthSession({
+          id: userRow.id,
+          username: userRow.username,
+          displayName: userRow.display_name,
+        });
+        document.getElementById('login-password').value = '';
+        if (sound.enabled) sound.playClick(620);
+        showToast(`ยินดีต้อนรับ, ${currentUser.displayName}!`, 'success');
+        renderAuthModalView();
+      } catch (err) {
+        setAuthStatus('auth-status', `เข้าสู่ระบบไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    /**
+     * Load Top 5 fastest records from Turso into the secret modal viewer
+     */
+    async function loadTursoLeaderboard() {
+      const listEl = document.getElementById('turso-records-list');
+      if (!listEl) return;
+      listEl.innerHTML = '<p class="text-center py-2">กำลังโหลดสถิติ...</p>';
+
+      try {
+        await ensureTursoSchemaReady();
+        const { outputs } = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: `SELECT player_name, difficulty, rows, cols, mines, time_seconds, created_at
                     FROM minesuiwee_scores
-                    ORDER BY time_seconds ASC, created_at DESC
+                    ORDER BY time_seconds ASC, id DESC
                     LIMIT 5`,
             },
           ]
         );
         const rows = TursoClient.parseRows(outputs[0]);
         if (rows.length === 0) {
-          listEl.innerHTML = '<p class="text-center py-2">ยังไม่มีรายการสถิติในฐานข้อมูล</p>';
+          listEl.innerHTML = '<p class="text-center py-2">ยังไม่มีสถิติในฐานข้อมูล</p>';
           return;
         }
 
-        const diffLabels = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก', custom: 'กำหนดเอง' };
+        const diffLabels = {
+          easy: 'ง่าย',
+          medium: 'ปานกลาง',
+          hard: 'ยาก',
+          custom: 'กำหนดเอง',
+        };
+
         listEl.innerHTML = rows
-          .map((row, i) => {
+          .map((row, idx) => {
             const label = diffLabels[row.difficulty] || row.difficulty;
+            const name = escapeHtml(row.player_name || 'Player');
+            const sizeText = `${Number(row.rows) || 0}x${Number(row.cols) || 0}`;
+            const timeSec = Number(row.time_seconds) || 0;
             return `
-              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60">
-                <div class="truncate pr-2">
-                  <span class="font-bold text-slate-700 dark:text-slate-200">#${i + 1} ${escapeHtml(row.player_name)}</span>
-                  <span class="text-[11px] text-slate-400 ml-1">${escapeHtml(label)} (${row.rows}×${row.cols})</span>
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/50">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-mono font-extrabold text-[11px] text-emerald-600 dark:text-emerald-400 w-4 shrink-0">#${idx + 1}</span>
+                  <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">${name}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">${escapeHtml(label)} ${escapeHtml(sizeText)}</span>
                 </div>
-                <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">${row.time_seconds} วิ</span>
+                <span class="font-mono font-bold text-slate-900 dark:text-white shrink-0">${timeSec} วิ</span>
               </div>
             `;
           })
           .join('');
       } catch (err) {
-        listEl.innerHTML = `<p class="text-center py-2 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message)}</p>`;
+        listEl.innerHTML = `<p class="text-center py-2 text-rose-500">โหลดสถิติไม่สำเร็จ: ${escapeHtml(err.message)}</p>`;
       }
+    }
+
+    async function handleRegisterSubmit(event) {
+      event.preventDefault();
+      const username = document.getElementById('reg-username').value.trim();
+      const rawDisplayName = document.getElementById('reg-display-name').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        setAuthStatus('auth-status', 'ชื่อผู้ใช้ต้องใช้ตัวอักษร a–z, ตัวเลข 0–9 หรือ _ ความยาว 3–20 ตัว', 'error');
+        return;
+      }
+      if (password.length < 6) {
+        setAuthStatus('auth-status', 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร', 'error');
+        return;
+      }
+      if (password !== confirm) {
+        setAuthStatus('auth-status', 'รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน', 'error');
+        return;
+      }
+
+      const displayName = (rawDisplayName || username).slice(0, 32);
+
+      setAuthBusy(true);
+      setAuthStatus('auth-status', 'กำลังสร้างบัญชีใหม่...', 'info');
+      try {
+        await ensureTursoSchemaReady();
+
+        const checkRes = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: 'SELECT id FROM minesuiwee_users WHERE username = ? LIMIT 1',
+              args: [username],
+            },
+          ]
+        );
+        if (TursoClient.parseRows(checkRes.outputs[0]).length > 0) {
+          setAuthStatus('auth-status', 'ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาเลือกชื่ออื่น', 'error');
+          return;
+        }
+
+        const saltHex = PasswordCrypto.randomSaltHex(16);
+        const hash = await PasswordCrypto.hashPassword(password, saltHex);
+
+        const insertRes = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: `INSERT INTO minesuiwee_users (username, display_name, password_salt, password_hash)
+                    VALUES (?, ?, ?, ?)`,
+              args: [username, displayName, saltHex, hash],
+            },
+            {
+              sql: `SELECT id, username, display_name
+                    FROM minesuiwee_users
+                    WHERE username = ?
+                    LIMIT 1`,
+              args: [username],
+            },
+          ]
+        );
+
+        const createdRows = TursoClient.parseRows(insertRes.outputs[1]);
+        if (createdRows.length === 0) {
+          throw new Error('ไม่สามารถอ่านข้อมูลบัญชีที่สร้างใหม่ได้');
+        }
+
+        saveAuthSession({
+          id: createdRows[0].id,
+          username: createdRows[0].username,
+          displayName: createdRows[0].display_name,
+        });
+        document.getElementById('register-form').reset();
+        if (sound.enabled) sound.playWin();
+        showToast(`สมัครสมาชิกสำเร็จ ยินดีต้อนรับ ${currentUser.displayName}!`, 'success');
+        renderAuthModalView();
+      } catch (err) {
+        if (/UNIQUE constraint/i.test(err.message)) {
+          setAuthStatus('auth-status', 'ชื่อผู้ใช้นี้ถูกใช้งานแล้ว กรุณาเลือกชื่ออื่น', 'error');
+        } else {
+          setAuthStatus('auth-status', `สมัครสมาชิกไม่สำเร็จ: ${err.message}`, 'error');
+        }
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    async function handleUpdateDisplayName(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+      const newName = document.getElementById('profile-display-name').value.trim().slice(0, 32);
+      if (!newName) {
+        setAuthStatus('profile-status', 'กรุณากรอกชื่อที่แสดงอย่างน้อย 1 ตัวอักษร', 'error');
+        return;
+      }
+
+      setAuthBusy(true);
+      setAuthStatus('profile-status', 'กำลังอัปเดตชื่อ...', 'info');
+      try {
+        await ensureTursoSchemaReady();
+        await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: 'UPDATE minesuiwee_users SET display_name = ? WHERE id = ?',
+              args: [newName, currentUser.id],
+            },
+          ]
+        );
+        saveAuthSession({ ...currentUser, displayName: newName });
+        document.getElementById('profile-avatar').textContent = getInitialCharacter(newName);
+        document.getElementById('profile-display-heading').textContent = newName;
+        setAuthStatus('profile-status', `เปลี่ยนชื่อที่แสดงเป็น "${newName}" เรียบร้อยแล้ว`, 'success');
+        showToast('อัปเดตชื่อโปรไฟล์แล้ว', 'success');
+      } catch (err) {
+        setAuthStatus('profile-status', `อัปเดตชื่อไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        setAuthBusy(false);
+      }
+    }
+
+    function handleLogout() {
+      const oldName = currentUser ? currentUser.displayName : '';
+      clearAuthSession();
+      if (sound.enabled) sound.playClick(360);
+      showToast(oldName ? `ออกจากระบบแล้ว (${oldName})` : 'ออกจากระบบแล้ว', 'info');
+      closeAuthModal();
+    }
+
+    async function loadUserCloudStats() {
+      const winsEl = document.getElementById('profile-total-wins');
+      const easyEl = document.getElementById('profile-best-easy');
+      const medEl = document.getElementById('profile-best-medium');
+      const hardEl = document.getElementById('profile-best-hard');
+      if (!currentUser || !winsEl) return;
+
+      winsEl.textContent = '...';
+      easyEl.textContent = '--';
+      medEl.textContent = '--';
+      hardEl.textContent = '--';
+
+      try {
+        await ensureTursoSchemaReady();
+        const { outputs } = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: 'SELECT COUNT(*) AS total_wins FROM minesuiwee_scores WHERE user_id = ?',
+              args: [currentUser.id],
+            },
+            {
+              sql: `SELECT difficulty, MIN(time_seconds) AS best_time
+                    FROM minesuiwee_scores
+                    WHERE user_id = ? AND difficulty IN ('easy', 'medium', 'hard')
+                    GROUP BY difficulty`,
+              args: [currentUser.id],
+            },
+          ]
+        );
+        const totalRows = TursoClient.parseRows(outputs[0]);
+        winsEl.textContent = totalRows[0] && totalRows[0].total_wins !== null ? String(totalRows[0].total_wins) : '0';
+
+        const bestRows = TursoClient.parseRows(outputs[1]);
+        bestRows.forEach((row) => {
+          if (row.difficulty === 'easy' && row.best_time !== null) easyEl.textContent = `${row.best_time} วิ`;
+          if (row.difficulty === 'medium' && row.best_time !== null) medEl.textContent = `${row.best_time} วิ`;
+          if (row.difficulty === 'hard' && row.best_time !== null) hardEl.textContent = `${row.best_time} วิ`;
+        });
+      } catch (err) {
+        winsEl.textContent = '-';
+        setAuthStatus('profile-status', `โหลดสถิติส่วนตัวไม่สำเร็จ: ${err.message}`, 'error');
+      }
+    }
+
+    async function syncLocalBestsFromProfile() {
+      await syncLocalBestsToTurso('profile');
     }
 
     // Close open modals with Escape key
@@ -1917,8 +2739,25 @@
         closeCustomModal();
         closeHelpModal();
         closeTursoModal();
+        closeAuthModal();
       }
     });
+
+    /**
+     * App Entry Point
+     */
+    function initApp() {
+      loadSavedPreferences();
+      setInputMode('dig');
+      setDifficulty('easy');
+      autoConnectTurso();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
