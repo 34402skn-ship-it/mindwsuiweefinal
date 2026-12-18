@@ -448,31 +448,45 @@
         </button>
       </div>
 
-      <!-- Client-side Token Security Note -->
-      <div class="mb-4 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-        <strong>คำแนะนำด้านความปลอดภัย:</strong> ข้อมูล URL และ Auth Token จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้ (<code>localStorage</code>) แนะนำให้ใช้ Token แบบจำกัดสิทธิ์สำหรับงานส่วนตัวหรือทดสอบเท่านั้น
+      <!-- Locked Auto-Connect Notice -->
+      <div class="mb-4 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-200 leading-relaxed flex items-start gap-2">
+        <svg class="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <div>
+          <strong>ล็อกการเชื่อมต่ออัตโนมัติ:</strong> Turso Database URL และ Auth Token ถูกกำหนดตายตัวในแอป ไม่สามารถเปลี่ยนแปลงหรือลบได้จากหน้าจอนี้
+        </div>
       </div>
 
-      <!-- Credentials Form -->
+      <!-- Credentials Form (URL & Token are read-only and locked) -->
       <div class="space-y-3.5">
         <div>
-          <label for="turso-url" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-            Turso Database URL
-          </label>
-          <input id="turso-url" type="text" autocomplete="off" spellcheck="false"
-            placeholder="libsql://your-db-org.turso.io"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
-          <p class="text-[11px] text-slate-400 mt-1">รองรับทั้ง <code>libsql://</code>, <code>turso://</code> และ <code>https://</code> (ระบบแปลงให้อัตโนมัติ)</p>
+          <div class="flex items-center justify-between mb-1">
+            <label for="turso-url" class="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Turso Database URL
+            </label>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              ล็อกแล้ว
+            </span>
+          </div>
+          <input id="turso-url" type="text" readonly aria-readonly="true" autocomplete="off" spellcheck="false"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-600 dark:text-slate-300 cursor-not-allowed focus:outline-none select-all" />
+          <p class="text-[11px] text-slate-400 mt-1">ระบบแปลง URL เป็น <code>https://</code> และเชื่อมต่อให้อัตโนมัติเมื่อเปิดแอป</p>
         </div>
 
         <div>
-          <label for="turso-token" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-            Auth Token
-          </label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="turso-token" class="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Auth Token
+            </label>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              ล็อกแล้ว
+            </span>
+          </div>
           <div class="relative">
-            <input id="turso-token" type="password" autocomplete="off" spellcheck="false"
-              placeholder="eyJhbGciOiJFZERTQSIsInR5cCI6..."
-              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+            <input id="turso-token" type="password" readonly aria-readonly="true" autocomplete="off" spellcheck="false"
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-600 dark:text-slate-300 cursor-not-allowed focus:outline-none select-all" />
             <button type="button" onclick="toggleTokenVisibility()" title="แสดง/ซ่อน Token"
               class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
               <svg id="icon-eye-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -506,21 +520,17 @@
           class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
           ทดสอบเชื่อมต่อ
         </button>
-        <button id="btn-turso-save" onclick="saveTursoSettings()"
+        <button id="btn-turso-save" onclick="savePlayerName()"
           class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-600/20 active:scale-95 transition">
-          บันทึกและใช้งาน
+          บันทึกชื่อผู้เล่น
         </button>
       </div>
 
-      <!-- Secondary Actions: Sync & Clear -->
-      <div class="mt-2 flex gap-2">
+      <!-- Secondary Action: Sync Local Records -->
+      <div class="mt-2 flex">
         <button id="btn-turso-sync" onclick="syncLocalBestsToTurso()"
-          class="flex-1 py-2 px-3 rounded-xl font-semibold text-xs bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition">
+          class="w-full py-2 px-3 rounded-xl font-semibold text-xs bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition">
           ซิงค์สถิติเครื่องขึ้น DB
-        </button>
-        <button id="btn-turso-clear" onclick="handleClearTursoConfig()"
-          class="py-2 px-3 rounded-xl font-semibold text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
-          ล้างค่า
         </button>
       </div>
 
@@ -688,16 +698,30 @@
     let cellSize = 36; // px
     let bestTimes = { easy: null, medium: null, hard: null };
 
-    // Secret logo 3-click trigger & Turso DB state
+    // Secret logo 3-click trigger & Locked Turso DB state
     const SECRET_CLICK_TARGET = 3;
     const SECRET_CLICK_WINDOW_MS = 1200;
     let secretClickCount = 0;
     let secretClickResetTimer = null;
-    let clearConfirmArmed = false;
-    let clearConfirmTimer = null;
 
+    // Immutable database credentials (cannot be altered or cleared at runtime)
+    const LOCKED_TURSO_CREDENTIALS = Object.freeze({
+      url: 'libsql://mindsuiwee-34402skn-ship-it.aws-ap-northeast-1.turso.io',
+      token: 'eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTc1NjU4MDUsImlkIjoiMDFhMjg3NDUtNTEwMS03YjMyLWE5NGUtZTg0MDZjMWRmZGQ5Iiwia2lkIjoiTGRFcE54dlJfZDhuNTNFaEMzTTE0WXNrNDBXSVVFT2plWXZCV29GRktycyIsInJpZCI6ImZlNmE3NjFjLTY5NGMtNDY1NS1hMGUwLTkwMzZmYWZmNWViZCJ9.WsBxHngxcDZcGqoLnhKwhlLZPiq4-stkNhCBaRkvWCmlIAg3fa5kuFqxY9K6yxG2rr_Gc2Wt8lDp3MGftHrEAg',
+    });
+
+    const TURSO_PLAYER_STORAGE_KEY = 'ms_turso_player_name';
     const TURSO_STORAGE_KEY = 'ms_turso_config';
-    let tursoConfig = { url: '', token: '', playerName: 'Player' };
+    let tursoConfig = {
+      url: LOCKED_TURSO_CREDENTIALS.url,
+      token: LOCKED_TURSO_CREDENTIALS.token,
+      playerName: 'Player',
+    };
+    let tursoLastStatus = {
+      state: 'connecting',
+      message: 'กำลังเชื่อมต่อฐานข้อมูลอัตโนมัติ...',
+      type: 'info',
+    };
 
     /**
      * Lightweight Turso Database Client (libSQL Hrana over HTTP v2 pipeline)
@@ -875,7 +899,7 @@
       }
 
       static isConfigured() {
-        return Boolean(tursoConfig.url && tursoConfig.token);
+        return Boolean(LOCKED_TURSO_CREDENTIALS.url && LOCKED_TURSO_CREDENTIALS.token);
       }
     }
 
@@ -915,6 +939,8 @@
       loadPreferences();
       setInputMode('dig');
       setDifficulty('easy');
+      // Automatically connect to the locked Turso database on load (non-blocking)
+      autoConnectTurso();
     });
 
     function loadPreferences() {
@@ -1578,20 +1604,64 @@
      * Turso Configuration Persistence & UI Helpers
      */
     function loadTursoConfig() {
+      let savedPlayer = 'Player';
       try {
-        const raw = localStorage.getItem(TURSO_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          tursoConfig = {
-            url: parsed.url || '',
-            token: parsed.token || '',
-            playerName: parsed.playerName || 'Player',
-          };
+        const directPlayer = localStorage.getItem(TURSO_PLAYER_STORAGE_KEY);
+        if (directPlayer && directPlayer.trim()) {
+          savedPlayer = directPlayer.trim().slice(0, 32);
+        } else {
+          // Fallback to player name from previous config format while ignoring any stored URL/token
+          const legacyRaw = localStorage.getItem(TURSO_STORAGE_KEY);
+          if (legacyRaw) {
+            const parsed = JSON.parse(legacyRaw);
+            if (parsed && typeof parsed.playerName === 'string' && parsed.playerName.trim()) {
+              savedPlayer = parsed.playerName.trim().slice(0, 32);
+            }
+          }
         }
       } catch (e) {
-        console.warn('Unable to read Turso config:', e);
+        console.warn('Unable to read player name:', e);
       }
-      updateTursoBadge();
+
+      tursoConfig = {
+        url: LOCKED_TURSO_CREDENTIALS.url,
+        token: LOCKED_TURSO_CREDENTIALS.token,
+        playerName: savedPlayer,
+      };
+      updateTursoBadge(tursoLastStatus.state);
+    }
+
+    /**
+     * Automatically verify Turso connection and initialize table on app startup
+     */
+    async function autoConnectTurso() {
+      tursoLastStatus = {
+        state: 'connecting',
+        message: 'กำลังเชื่อมต่อฐานข้อมูลอัตโนมัติ...',
+        type: 'info',
+      };
+      updateTursoBadge('connecting');
+
+      try {
+        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token
+        );
+        tursoLastStatus = {
+          state: 'connected',
+          message: `เชื่อมต่ออัตโนมัติสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores`,
+          type: 'success',
+        };
+        updateTursoBadge('connected');
+      } catch (err) {
+        tursoLastStatus = {
+          state: 'error',
+          message: `เชื่อมต่ออัตโนมัติไม่สำเร็จ: ${err.message}`,
+          type: 'error',
+        };
+        updateTursoBadge('error');
+        console.warn('Turso auto-connect failed:', err);
+      }
     }
 
     function updateTursoBadge(overrideState = null) {
@@ -1599,19 +1669,19 @@
       const text = document.getElementById('turso-badge-text');
       if (!dot || !text) return;
 
-      const state = overrideState || (TursoClient.isConfigured() ? 'saved' : 'empty');
+      const state = overrideState || tursoLastStatus.state || 'connecting';
       if (state === 'connected') {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        text.textContent = 'เชื่อมต่อแล้ว';
-      } else if (state === 'saved') {
-        dot.className = 'w-2 h-2 rounded-full bg-teal-500';
-        text.textContent = 'บันทึกค่าไว้แล้ว';
+        text.textContent = 'เชื่อมต่ออัตโนมัติแล้ว';
+      } else if (state === 'connecting') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = 'กำลังเชื่อมต่อ...';
       } else if (state === 'error') {
         dot.className = 'w-2 h-2 rounded-full bg-rose-500';
         text.textContent = 'เชื่อมต่อไม่สำเร็จ';
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        text.textContent = 'ยังไม่ได้ตั้งค่า';
+        text.textContent = 'ล็อกฐานข้อมูลแล้ว';
       }
     }
 
@@ -1630,27 +1700,29 @@
     }
 
     function openTursoModal() {
-      document.getElementById('turso-url').value = tursoConfig.url;
-      document.getElementById('turso-token').value = tursoConfig.token;
+      // Always display immutable credentials regardless of DOM tampering
+      document.getElementById('turso-url').value = LOCKED_TURSO_CREDENTIALS.url;
+      const tokenInput = document.getElementById('turso-token');
+      tokenInput.value = LOCKED_TURSO_CREDENTIALS.token;
+      tokenInput.type = 'password';
+      document.getElementById('icon-eye-open').classList.remove('hidden');
+      document.getElementById('icon-eye-closed').classList.add('hidden');
+
       document.getElementById('turso-player').value = tursoConfig.playerName === 'Player' ? '' : tursoConfig.playerName;
-      document.getElementById('turso-status').classList.add('hidden');
-      resetClearButtonState();
-      updateTursoBadge();
+      updateTursoBadge(tursoLastStatus.state);
+      setTursoStatus(tursoLastStatus.message, tursoLastStatus.type);
 
       const modal = document.getElementById('turso-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      if (TursoClient.isConfigured()) {
-        loadTursoLeaderboard();
-      }
+      loadTursoLeaderboard();
     }
 
     function closeTursoModal() {
       const modal = document.getElementById('turso-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-      resetClearButtonState();
     }
 
     function toggleTokenVisibility() {
@@ -1662,7 +1734,7 @@
     }
 
     function setTursoBusy(isBusy) {
-      ['btn-turso-test', 'btn-turso-save', 'btn-turso-sync', 'btn-turso-clear'].forEach((id) => {
+      ['btn-turso-test', 'btn-turso-save', 'btn-turso-sync'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
           el.disabled = isBusy;
@@ -1673,92 +1745,51 @@
     }
 
     /**
-     * Test Turso connection and initialize minesuiwee_scores table
+     * Test locked Turso connection and refresh table status
      */
     async function testTursoConnection() {
-      const url = document.getElementById('turso-url').value.trim();
-      const token = document.getElementById('turso-token').value.trim();
-
       setTursoBusy(true);
+      updateTursoBadge('connecting');
       setTursoStatus('กำลังทดสอบการเชื่อมต่อและตรวจสอบตาราง...', 'info');
       try {
-        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(url, token);
+        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token
+        );
+        tursoLastStatus = {
+          state: 'connected',
+          message: `เชื่อมต่อสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores`,
+          type: 'success',
+        };
         updateTursoBadge('connected');
-        setTursoStatus(`เชื่อมต่อสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores`, 'success');
-      } catch (err) {
-        updateTursoBadge('error');
-        setTursoStatus(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, 'error');
-      } finally {
-        setTursoBusy(false);
-      }
-    }
-
-    /**
-     * Save credentials to localStorage, verify connection, and load records
-     */
-    async function saveTursoSettings() {
-      const rawUrl = document.getElementById('turso-url').value.trim();
-      const token = document.getElementById('turso-token').value.trim();
-      const playerName = document.getElementById('turso-player').value.trim() || 'Player';
-
-      if (!rawUrl || !token) {
-        setTursoStatus('กรุณากรอกทั้ง Turso Database URL และ Auth Token ให้ครบถ้วน', 'error');
-        return;
-      }
-
-      setTursoBusy(true);
-      setTursoStatus('กำลังตรวจสอบและบันทึกการตั้งค่า...', 'info');
-      try {
-        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(rawUrl, token);
-        tursoConfig = { url: rawUrl, token, playerName };
-        try {
-          localStorage.setItem(TURSO_STORAGE_KEY, JSON.stringify(tursoConfig));
-        } catch (storageErr) {
-          console.warn('Unable to save Turso config:', storageErr);
-        }
-        updateTursoBadge('connected');
-        setTursoStatus(`บันทึกและเชื่อมต่อสำเร็จ! (${latencyMs} ms) — ${baseUrl}`, 'success');
-        showToast('เชื่อมต่อ Turso สำเร็จ', 'success');
+        setTursoStatus(tursoLastStatus.message, 'success');
         await loadTursoLeaderboard();
       } catch (err) {
+        tursoLastStatus = {
+          state: 'error',
+          message: `เชื่อมต่อไม่สำเร็จ: ${err.message}`,
+          type: 'error',
+        };
         updateTursoBadge('error');
-        setTursoStatus(`บันทึกไม่สำเร็จ: ${err.message}`, 'error');
+        setTursoStatus(tursoLastStatus.message, 'error');
       } finally {
         setTursoBusy(false);
       }
     }
 
     /**
-     * Two-step inline clear/disconnect (avoids browser confirm())
+     * Save only the optional player display name (URL & Token remain permanently locked)
      */
-    function handleClearTursoConfig() {
-      const btn = document.getElementById('btn-turso-clear');
-      if (!clearConfirmArmed) {
-        clearConfirmArmed = true;
-        btn.textContent = 'กดอีกครั้งเพื่อลบ';
-        clearConfirmTimer = setTimeout(resetClearButtonState, 3000);
-        return;
-      }
-
-      tursoConfig = { url: '', token: '', playerName: 'Player' };
+    function savePlayerName() {
+      const playerName = document.getElementById('turso-player').value.trim().slice(0, 32) || 'Player';
+      tursoConfig.playerName = playerName;
       try {
-        localStorage.removeItem(TURSO_STORAGE_KEY);
-      } catch (e) {}
-      document.getElementById('turso-url').value = '';
-      document.getElementById('turso-token').value = '';
-      document.getElementById('turso-player').value = '';
-      document.getElementById('turso-records-list').innerHTML = '<p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>';
-      resetClearButtonState();
-      updateTursoBadge('empty');
-      setTursoStatus('ล้างค่าการเชื่อมต่อ Turso เรียบร้อยแล้ว', 'info');
-      showToast('ตัดการเชื่อมต่อ Turso แล้ว', 'info');
-    }
-
-    function resetClearButtonState() {
-      clearConfirmArmed = false;
-      clearTimeout(clearConfirmTimer);
-      const btn = document.getElementById('btn-turso-clear');
-      if (btn) btn.textContent = 'ล้างค่า';
+        localStorage.setItem(TURSO_PLAYER_STORAGE_KEY, playerName);
+      } catch (storageErr) {
+        console.warn('Unable to save player name:', storageErr);
+      }
+      setTursoStatus(`บันทึกชื่อผู้เล่น "${playerName}" เรียบร้อยแล้ว (ค่าฐานข้อมูลยังคงล็อกเดิม)`, 'success');
+      showToast(`ใช้ชื่อผู้เล่น: ${playerName}`, 'success');
     }
 
     /**
@@ -1768,13 +1799,17 @@
       if (!TursoClient.isConfigured()) return;
 
       try {
-        await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, [
-          {
-            sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
-                  VALUES (?, ?, ?, ?, ?, ?)`,
-            args: [tursoConfig.playerName || 'Player', diffKey, rows, cols, mines, seconds],
-          },
-        ]);
+        await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?)`,
+              args: [tursoConfig.playerName || 'Player', diffKey, rows, cols, mines, seconds],
+            },
+          ]
+        );
         showToast('บันทึกสถิติลง Turso แล้ว', 'success');
       } catch (err) {
         console.warn('Turso sync failed:', err);
@@ -1786,11 +1821,6 @@
      * Push existing localStorage best times to Turso without duplicating identical entries
      */
     async function syncLocalBestsToTurso() {
-      if (!TursoClient.isConfigured()) {
-        setTursoStatus('กรุณาบันทึกการตั้งค่า Turso ก่อนทำการซิงค์', 'error');
-        return;
-      }
-
       const player = tursoConfig.playerName || 'Player';
       const statements = [];
       ['easy', 'medium', 'hard'].forEach((key) => {
@@ -1816,7 +1846,11 @@
 
       setTursoBusy(true);
       try {
-        const { outputs } = await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, statements);
+        const { outputs } = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          statements
+        );
         const insertedCount = outputs.reduce((sum, out) => sum + ((out && out.affected_row_count) || 0), 0);
         setTursoStatus(
           insertedCount > 0
@@ -1837,21 +1871,20 @@
      */
     async function loadTursoLeaderboard() {
       const listEl = document.getElementById('turso-records-list');
-      if (!TursoClient.isConfigured()) {
-        listEl.innerHTML = '<p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>';
-        return;
-      }
-
       listEl.innerHTML = '<p class="text-center py-2">กำลังโหลดข้อมูล...</p>';
       try {
-        const { outputs } = await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, [
-          {
-            sql: `SELECT player_name, difficulty, rows, cols, time_seconds, created_at
-                  FROM minesuiwee_scores
-                  ORDER BY time_seconds ASC, created_at DESC
-                  LIMIT 5`,
-          },
-        ]);
+        const { outputs } = await TursoClient.executePipeline(
+          LOCKED_TURSO_CREDENTIALS.url,
+          LOCKED_TURSO_CREDENTIALS.token,
+          [
+            {
+              sql: `SELECT player_name, difficulty, rows, cols, time_seconds, created_at
+                    FROM minesuiwee_scores
+                    ORDER BY time_seconds ASC, created_at DESC
+                    LIMIT 5`,
+            },
+          ]
+        );
         const rows = TursoClient.parseRows(outputs[0]);
         if (rows.length === 0) {
           listEl.innerHTML = '<p class="text-center py-2">ยังไม่มีรายการสถิติในฐานข้อมูล</p>';
