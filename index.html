@@ -145,9 +145,11 @@
   <!-- Top Navigation Header -->
   <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5">
-      <div class="w-10 h-10 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20">
+      <!-- Secret Trigger: Click/Tap 3 times within 1.2s to open Turso DB settings -->
+      <div id="secret-logo-trigger" onclick="handleSecretLogoClick()"
+        class="w-10 h-10 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 active:scale-95 transition select-none">
         <!-- Mine Logo SVG -->
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="w-6 h-6 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.25"/>
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12"/>
         </svg>
@@ -421,6 +423,126 @@
     </div>
   </div>
 
+  <!-- Secret Turso Database Configuration Modal (Opened by clicking top-left icon 3 times) -->
+  <div id="turso-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl my-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold leading-tight">เชื่อมต่อฐานข้อมูล Turso</h3>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="turso-badge-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="turso-badge-text" class="text-xs font-medium text-slate-500 dark:text-slate-400">ยังไม่ได้ตั้งค่า</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeTursoModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Client-side Token Security Note -->
+      <div class="mb-4 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+        <strong>คำแนะนำด้านความปลอดภัย:</strong> ข้อมูล URL และ Auth Token จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้ (<code>localStorage</code>) แนะนำให้ใช้ Token แบบจำกัดสิทธิ์สำหรับงานส่วนตัวหรือทดสอบเท่านั้น
+      </div>
+
+      <!-- Credentials Form -->
+      <div class="space-y-3.5">
+        <div>
+          <label for="turso-url" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+            Turso Database URL
+          </label>
+          <input id="turso-url" type="text" autocomplete="off" spellcheck="false"
+            placeholder="libsql://your-db-org.turso.io"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+          <p class="text-[11px] text-slate-400 mt-1">รองรับทั้ง <code>libsql://</code>, <code>turso://</code> และ <code>https://</code> (ระบบแปลงให้อัตโนมัติ)</p>
+        </div>
+
+        <div>
+          <label for="turso-token" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+            Auth Token
+          </label>
+          <div class="relative">
+            <input id="turso-token" type="password" autocomplete="off" spellcheck="false"
+              placeholder="eyJhbGciOiJFZERTQSIsInR5cCI6..."
+              class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+            <button type="button" onclick="toggleTokenVisibility()" title="แสดง/ซ่อน Token"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+              <svg id="icon-eye-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="icon-eye-closed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="turso-player" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+            ชื่อผู้เล่นสำหรับบันทึกสถิติ (ไม่บังคับ)
+          </label>
+          <input id="turso-player" type="text" maxlength="32"
+            placeholder="เช่น Player"
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+        </div>
+      </div>
+
+      <!-- Status Message Box (replaces alert) -->
+      <div id="turso-status" class="hidden mt-3.5 p-3 rounded-xl text-xs font-medium border break-words"></div>
+
+      <!-- Primary Actions -->
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button id="btn-turso-test" onclick="testTursoConnection()"
+          class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+          ทดสอบเชื่อมต่อ
+        </button>
+        <button id="btn-turso-save" onclick="saveTursoSettings()"
+          class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white hover:bg-emerald-500 shadow-md shadow-emerald-600/20 active:scale-95 transition">
+          บันทึกและใช้งาน
+        </button>
+      </div>
+
+      <!-- Secondary Actions: Sync & Clear -->
+      <div class="mt-2 flex gap-2">
+        <button id="btn-turso-sync" onclick="syncLocalBestsToTurso()"
+          class="flex-1 py-2 px-3 rounded-xl font-semibold text-xs bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition">
+          ซิงค์สถิติเครื่องขึ้น DB
+        </button>
+        <button id="btn-turso-clear" onclick="handleClearTursoConfig()"
+          class="py-2 px-3 rounded-xl font-semibold text-xs bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
+          ล้างค่า
+        </button>
+      </div>
+
+      <!-- Recent Cloud Records Viewer -->
+      <div class="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-300">สถิติล่าสุดใน Turso (Top 5 เร็วสุด)</span>
+          <button onclick="loadTursoLeaderboard()"
+            class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+            รีเฟรช
+          </button>
+        </div>
+        <div id="turso-records-list" class="max-h-36 overflow-y-auto space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-intrusive Floating Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 px-4 w-full max-w-sm"></div>
+
   <script>
     /**
      * Synthesized Sound Engine using Web Audio API (No external assets needed)
@@ -566,6 +688,197 @@
     let cellSize = 36; // px
     let bestTimes = { easy: null, medium: null, hard: null };
 
+    // Secret logo 3-click trigger & Turso DB state
+    const SECRET_CLICK_TARGET = 3;
+    const SECRET_CLICK_WINDOW_MS = 1200;
+    let secretClickCount = 0;
+    let secretClickResetTimer = null;
+    let clearConfirmArmed = false;
+    let clearConfirmTimer = null;
+
+    const TURSO_STORAGE_KEY = 'ms_turso_config';
+    let tursoConfig = { url: '', token: '', playerName: 'Player' };
+
+    /**
+     * Lightweight Turso Database Client (libSQL Hrana over HTTP v2 pipeline)
+     * Uses only native fetch() so it runs directly inside a single HTML file.
+     */
+    class TursoClient {
+      /**
+       * Normalize libsql://, turso://, or raw host URLs to https:// base URL
+       */
+      static normalizeHttpUrl(rawUrl) {
+        let cleaned = (rawUrl || '').trim();
+        if (!cleaned) {
+          throw new Error('กรุณากรอก Turso Database URL');
+        }
+        if (cleaned.startsWith('libsql://')) {
+          cleaned = 'https://' + cleaned.slice('libsql://'.length);
+        } else if (cleaned.startsWith('turso://')) {
+          cleaned = 'https://' + cleaned.slice('turso://'.length);
+        } else if (!/^https?:\/\//i.test(cleaned)) {
+          cleaned = 'https://' + cleaned;
+        }
+        // Strip trailing /v2/pipeline or slashes if user pasted full endpoint
+        cleaned = cleaned.replace(/\/v2\/pipeline\/?$/i, '').replace(/\/+$/, '');
+
+        let parsed;
+        try {
+          parsed = new URL(cleaned);
+        } catch (e) {
+          throw new Error('รูปแบบ URL ไม่ถูกต้อง');
+        }
+        if (!parsed.hostname) {
+          throw new Error('ไม่พบชื่อโฮสต์ใน Database URL');
+        }
+        return `${parsed.protocol}//${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
+      }
+
+      /**
+       * Convert JavaScript primitive into Turso HTTP v2 typed argument
+       */
+      static toArg(value) {
+        if (value === null || value === undefined) {
+          return { type: 'null' };
+        }
+        if (typeof value === 'number') {
+          if (Number.isInteger(value)) {
+            return { type: 'integer', value: String(value) };
+          }
+          return { type: 'float', value: String(value) };
+        }
+        return { type: 'text', value: String(value) };
+      }
+
+      /**
+       * Convert Turso HTTP v2 execute result into array of plain objects
+       */
+      static parseRows(result) {
+        if (!result || !Array.isArray(result.cols) || !Array.isArray(result.rows)) {
+          return [];
+        }
+        const colNames = result.cols.map((c) => c.name);
+        return result.rows.map((row) => {
+          const obj = {};
+          row.forEach((cell, idx) => {
+            if (!cell || cell.type === 'null') {
+              obj[colNames[idx]] = null;
+            } else if (cell.type === 'integer') {
+              obj[colNames[idx]] = parseInt(cell.value, 10);
+            } else if (cell.type === 'float') {
+              obj[colNames[idx]] = parseFloat(cell.value);
+            } else {
+              obj[colNames[idx]] = cell.value;
+            }
+          });
+          return obj;
+        });
+      }
+
+      /**
+       * Execute one or more SQL statements via POST /v2/pipeline
+       */
+      static async executePipeline(url, token, statements, timeoutMs = 10000) {
+        const baseUrl = TursoClient.normalizeHttpUrl(url);
+        const cleanToken = (token || '').trim();
+        if (!cleanToken) {
+          throw new Error('กรุณากรอก Auth Token');
+        }
+
+        const requests = statements.map((s) => {
+          const stmt = { sql: s.sql };
+          if (Array.isArray(s.args) && s.args.length > 0) {
+            stmt.args = s.args.map((a) => TursoClient.toArg(a));
+          }
+          return { type: 'execute', stmt };
+        });
+        // Always close the remote stream after the batch finishes
+        requests.push({ type: 'close' });
+
+        const controller = new AbortController();
+        const timerId = setTimeout(() => controller.abort(), timeoutMs);
+
+        try {
+          const startedAt = performance.now();
+          const response = await fetch(`${baseUrl}/v2/pipeline`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${cleanToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ requests }),
+            signal: controller.signal,
+          });
+          const latencyMs = Math.round(performance.now() - startedAt);
+
+          if (!response.ok) {
+            if (response.status === 401 || response.status === 403) {
+              throw new Error(`Auth Token ไม่ถูกต้องหรือไม่มีสิทธิ์เข้าถึง (HTTP ${response.status})`);
+            }
+            if (response.status === 404) {
+              throw new Error('ไม่พบฐานข้อมูลตาม URL ที่ระบุ (HTTP 404)');
+            }
+            const errText = await response.text().catch(() => '');
+            throw new Error(`เชื่อมต่อล้มเหลว (HTTP ${response.status})${errText ? ': ' + errText.slice(0, 100) : ''}`);
+          }
+
+          const payload = await response.json();
+          if (!payload || !Array.isArray(payload.results)) {
+            throw new Error('รูปแบบข้อมูลตอบกลับจาก Turso ไม่ถูกต้อง');
+          }
+
+          // Check every SQL execution result for errors
+          const outputs = [];
+          for (let i = 0; i < statements.length; i++) {
+            const item = payload.results[i];
+            if (!item || item.type === 'error') {
+              const msg = item && item.error && item.error.message ? item.error.message : 'SQL Error';
+              throw new Error(`SQL ผิดพลาด: ${msg}`);
+            }
+            outputs.push(item.response && item.response.result ? item.response.result : null);
+          }
+
+          return { outputs, latencyMs, baseUrl };
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            throw new Error('หมดเวลาการเชื่อมต่อ (Timeout 10 วินาที)');
+          }
+          if (err.name === 'TypeError') {
+            throw new Error('ไม่สามารถส่งคำขอได้ โปรดตรวจสอบ URL, อินเทอร์เน็ต หรือการบล็อก CORS');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timerId);
+        }
+      }
+
+      /**
+       * Ensure the scores table exists
+       */
+      static async ensureSchema(url, token) {
+        const createSql = `
+          CREATE TABLE IF NOT EXISTS minesuiwee_scores (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_name TEXT NOT NULL,
+            difficulty TEXT NOT NULL,
+            rows INTEGER NOT NULL,
+            cols INTEGER NOT NULL,
+            mines INTEGER NOT NULL,
+            time_seconds INTEGER NOT NULL,
+            created_at TEXT DEFAULT (datetime('now'))
+          )
+        `;
+        return TursoClient.executePipeline(url, token, [
+          { sql: 'SELECT 1 AS ok' },
+          { sql: createSql },
+        ]);
+      }
+
+      static isConfigured() {
+        return Boolean(tursoConfig.url && tursoConfig.token);
+      }
+    }
+
     // Touch long-press tracking
     let longPressTimer = null;
     let touchMoved = false;
@@ -615,6 +928,7 @@
           document.documentElement.classList.add('dark');
           updateThemeIcons(true);
         }
+        loadTursoConfig();
       } catch (e) {
         console.warn('Storage unavailable:', e);
       }
@@ -1087,6 +1401,7 @@
         updateMinesCounter();
 
         const isNewRecord = saveBestTime(currentDiffKey, timerSeconds);
+        syncWinToTurso(currentDiffKey, config.rows, config.cols, config.mines, timerSeconds);
         banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-100');
         iconEl.textContent = isNewRecord ? '🏆' : '🎉';
         titleEl.textContent = isNewRecord ? 'ทำลายสถิติใหม่! กู้ระเบิดสำเร็จ' : 'ยอดเยี่ยม! คุณกู้ระเบิดสำเร็จทั้งหมด';
@@ -1199,6 +1514,378 @@
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+
+    /**
+     * Escape HTML before injecting remote DB strings into DOM
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Floating Toast Notification (Non-blocking alternative to alert)
+     */
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-700 dark:border-slate-200',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-2 rounded-2xl text-xs font-bold shadow-lg border transition-all duration-300 opacity-0 translate-y-2 ${styles[variant] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /**
+     * Secret 3-Click Trigger on Top-Left App Icon
+     */
+    function handleSecretLogoClick() {
+      secretClickCount += 1;
+      clearTimeout(secretClickResetTimer);
+
+      if (secretClickCount >= SECRET_CLICK_TARGET) {
+        secretClickCount = 0;
+        openTursoModal();
+        if (sound.enabled) sound.playClick(660);
+        return;
+      }
+
+      secretClickResetTimer = setTimeout(() => {
+        secretClickCount = 0;
+      }, SECRET_CLICK_WINDOW_MS);
+    }
+
+    /**
+     * Turso Configuration Persistence & UI Helpers
+     */
+    function loadTursoConfig() {
+      try {
+        const raw = localStorage.getItem(TURSO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          tursoConfig = {
+            url: parsed.url || '',
+            token: parsed.token || '',
+            playerName: parsed.playerName || 'Player',
+          };
+        }
+      } catch (e) {
+        console.warn('Unable to read Turso config:', e);
+      }
+      updateTursoBadge();
+    }
+
+    function updateTursoBadge(overrideState = null) {
+      const dot = document.getElementById('turso-badge-dot');
+      const text = document.getElementById('turso-badge-text');
+      if (!dot || !text) return;
+
+      const state = overrideState || (TursoClient.isConfigured() ? 'saved' : 'empty');
+      if (state === 'connected') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'เชื่อมต่อแล้ว';
+      } else if (state === 'saved') {
+        dot.className = 'w-2 h-2 rounded-full bg-teal-500';
+        text.textContent = 'บันทึกค่าไว้แล้ว';
+      } else if (state === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        text.textContent = 'เชื่อมต่อไม่สำเร็จ';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = 'ยังไม่ได้ตั้งค่า';
+      }
+    }
+
+    function setTursoStatus(message, type = 'info') {
+      const box = document.getElementById('turso-status');
+      if (!box) return;
+      box.classList.remove('hidden');
+      if (type === 'success') {
+        box.className = 'mt-3.5 p-3 rounded-xl text-xs font-medium border break-words bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200';
+      } else if (type === 'error') {
+        box.className = 'mt-3.5 p-3 rounded-xl text-xs font-medium border break-words bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200';
+      } else {
+        box.className = 'mt-3.5 p-3 rounded-xl text-xs font-medium border break-words bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200';
+      }
+      box.textContent = message;
+    }
+
+    function openTursoModal() {
+      document.getElementById('turso-url').value = tursoConfig.url;
+      document.getElementById('turso-token').value = tursoConfig.token;
+      document.getElementById('turso-player').value = tursoConfig.playerName === 'Player' ? '' : tursoConfig.playerName;
+      document.getElementById('turso-status').classList.add('hidden');
+      resetClearButtonState();
+      updateTursoBadge();
+
+      const modal = document.getElementById('turso-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (TursoClient.isConfigured()) {
+        loadTursoLeaderboard();
+      }
+    }
+
+    function closeTursoModal() {
+      const modal = document.getElementById('turso-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      resetClearButtonState();
+    }
+
+    function toggleTokenVisibility() {
+      const input = document.getElementById('turso-token');
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      document.getElementById('icon-eye-open').classList.toggle('hidden', isPassword);
+      document.getElementById('icon-eye-closed').classList.toggle('hidden', !isPassword);
+    }
+
+    function setTursoBusy(isBusy) {
+      ['btn-turso-test', 'btn-turso-save', 'btn-turso-sync', 'btn-turso-clear'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = isBusy;
+          el.classList.toggle('opacity-60', isBusy);
+          el.classList.toggle('cursor-not-allowed', isBusy);
+        }
+      });
+    }
+
+    /**
+     * Test Turso connection and initialize minesuiwee_scores table
+     */
+    async function testTursoConnection() {
+      const url = document.getElementById('turso-url').value.trim();
+      const token = document.getElementById('turso-token').value.trim();
+
+      setTursoBusy(true);
+      setTursoStatus('กำลังทดสอบการเชื่อมต่อและตรวจสอบตาราง...', 'info');
+      try {
+        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(url, token);
+        updateTursoBadge('connected');
+        setTursoStatus(`เชื่อมต่อสำเร็จ! (${baseUrl} • ${latencyMs} ms) พร้อมใช้งานตาราง minesuiwee_scores`, 'success');
+      } catch (err) {
+        updateTursoBadge('error');
+        setTursoStatus(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        setTursoBusy(false);
+      }
+    }
+
+    /**
+     * Save credentials to localStorage, verify connection, and load records
+     */
+    async function saveTursoSettings() {
+      const rawUrl = document.getElementById('turso-url').value.trim();
+      const token = document.getElementById('turso-token').value.trim();
+      const playerName = document.getElementById('turso-player').value.trim() || 'Player';
+
+      if (!rawUrl || !token) {
+        setTursoStatus('กรุณากรอกทั้ง Turso Database URL และ Auth Token ให้ครบถ้วน', 'error');
+        return;
+      }
+
+      setTursoBusy(true);
+      setTursoStatus('กำลังตรวจสอบและบันทึกการตั้งค่า...', 'info');
+      try {
+        const { latencyMs, baseUrl } = await TursoClient.ensureSchema(rawUrl, token);
+        tursoConfig = { url: rawUrl, token, playerName };
+        try {
+          localStorage.setItem(TURSO_STORAGE_KEY, JSON.stringify(tursoConfig));
+        } catch (storageErr) {
+          console.warn('Unable to save Turso config:', storageErr);
+        }
+        updateTursoBadge('connected');
+        setTursoStatus(`บันทึกและเชื่อมต่อสำเร็จ! (${latencyMs} ms) — ${baseUrl}`, 'success');
+        showToast('เชื่อมต่อ Turso สำเร็จ', 'success');
+        await loadTursoLeaderboard();
+      } catch (err) {
+        updateTursoBadge('error');
+        setTursoStatus(`บันทึกไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        setTursoBusy(false);
+      }
+    }
+
+    /**
+     * Two-step inline clear/disconnect (avoids browser confirm())
+     */
+    function handleClearTursoConfig() {
+      const btn = document.getElementById('btn-turso-clear');
+      if (!clearConfirmArmed) {
+        clearConfirmArmed = true;
+        btn.textContent = 'กดอีกครั้งเพื่อลบ';
+        clearConfirmTimer = setTimeout(resetClearButtonState, 3000);
+        return;
+      }
+
+      tursoConfig = { url: '', token: '', playerName: 'Player' };
+      try {
+        localStorage.removeItem(TURSO_STORAGE_KEY);
+      } catch (e) {}
+      document.getElementById('turso-url').value = '';
+      document.getElementById('turso-token').value = '';
+      document.getElementById('turso-player').value = '';
+      document.getElementById('turso-records-list').innerHTML = '<p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>';
+      resetClearButtonState();
+      updateTursoBadge('empty');
+      setTursoStatus('ล้างค่าการเชื่อมต่อ Turso เรียบร้อยแล้ว', 'info');
+      showToast('ตัดการเชื่อมต่อ Turso แล้ว', 'info');
+    }
+
+    function resetClearButtonState() {
+      clearConfirmArmed = false;
+      clearTimeout(clearConfirmTimer);
+      const btn = document.getElementById('btn-turso-clear');
+      if (btn) btn.textContent = 'ล้างค่า';
+    }
+
+    /**
+     * Save a winning game record to Turso automatically (non-blocking)
+     */
+    async function syncWinToTurso(diffKey, rows, cols, mines, seconds) {
+      if (!TursoClient.isConfigured()) return;
+
+      try {
+        await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, [
+          {
+            sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
+                  VALUES (?, ?, ?, ?, ?, ?)`,
+            args: [tursoConfig.playerName || 'Player', diffKey, rows, cols, mines, seconds],
+          },
+        ]);
+        showToast('บันทึกสถิติลง Turso แล้ว', 'success');
+      } catch (err) {
+        console.warn('Turso sync failed:', err);
+        showToast('บันทึกสถิติลง Turso ไม่สำเร็จ', 'error');
+      }
+    }
+
+    /**
+     * Push existing localStorage best times to Turso without duplicating identical entries
+     */
+    async function syncLocalBestsToTurso() {
+      if (!TursoClient.isConfigured()) {
+        setTursoStatus('กรุณาบันทึกการตั้งค่า Turso ก่อนทำการซิงค์', 'error');
+        return;
+      }
+
+      const player = tursoConfig.playerName || 'Player';
+      const statements = [];
+      ['easy', 'medium', 'hard'].forEach((key) => {
+        const sec = bestTimes[key];
+        if (sec !== null && typeof sec === 'number') {
+          const d = DIFFICULTIES[key];
+          statements.push({
+            sql: `INSERT INTO minesuiwee_scores (player_name, difficulty, rows, cols, mines, time_seconds)
+                  SELECT ?, ?, ?, ?, ?, ?
+                  WHERE NOT EXISTS (
+                    SELECT 1 FROM minesuiwee_scores
+                    WHERE player_name = ? AND difficulty = ? AND time_seconds = ?
+                  )`,
+            args: [player, key, d.rows, d.cols, d.mines, sec, player, key, sec],
+          });
+        }
+      });
+
+      if (statements.length === 0) {
+        setTursoStatus('ยังไม่มีสถิติสูงสุดในเครื่องให้ซิงค์', 'info');
+        return;
+      }
+
+      setTursoBusy(true);
+      try {
+        const { outputs } = await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, statements);
+        const insertedCount = outputs.reduce((sum, out) => sum + ((out && out.affected_row_count) || 0), 0);
+        setTursoStatus(
+          insertedCount > 0
+            ? `ซิงค์สถิติใหม่ขึ้น Turso จำนวน ${insertedCount} รายการแล้ว`
+            : 'สถิติในเครื่องทั้งหมดมีอยู่ใน Turso แล้ว',
+          'success'
+        );
+        await loadTursoLeaderboard();
+      } catch (err) {
+        setTursoStatus(`ซิงค์ไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        setTursoBusy(false);
+      }
+    }
+
+    /**
+     * Fetch Top 5 fastest records from Turso for quick verification inside the modal
+     */
+    async function loadTursoLeaderboard() {
+      const listEl = document.getElementById('turso-records-list');
+      if (!TursoClient.isConfigured()) {
+        listEl.innerHTML = '<p class="text-center py-2">เชื่อมต่อฐานข้อมูลเพื่อดูรายการสถิติ</p>';
+        return;
+      }
+
+      listEl.innerHTML = '<p class="text-center py-2">กำลังโหลดข้อมูล...</p>';
+      try {
+        const { outputs } = await TursoClient.executePipeline(tursoConfig.url, tursoConfig.token, [
+          {
+            sql: `SELECT player_name, difficulty, rows, cols, time_seconds, created_at
+                  FROM minesuiwee_scores
+                  ORDER BY time_seconds ASC, created_at DESC
+                  LIMIT 5`,
+          },
+        ]);
+        const rows = TursoClient.parseRows(outputs[0]);
+        if (rows.length === 0) {
+          listEl.innerHTML = '<p class="text-center py-2">ยังไม่มีรายการสถิติในฐานข้อมูล</p>';
+          return;
+        }
+
+        const diffLabels = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก', custom: 'กำหนดเอง' };
+        listEl.innerHTML = rows
+          .map((row, i) => {
+            const label = diffLabels[row.difficulty] || row.difficulty;
+            return `
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60">
+                <div class="truncate pr-2">
+                  <span class="font-bold text-slate-700 dark:text-slate-200">#${i + 1} ${escapeHtml(row.player_name)}</span>
+                  <span class="text-[11px] text-slate-400 ml-1">${escapeHtml(label)} (${row.rows}×${row.cols})</span>
+                </div>
+                <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400 shrink-0">${row.time_seconds} วิ</span>
+              </div>
+            `;
+          })
+          .join('');
+      } catch (err) {
+        listEl.innerHTML = `<p class="text-center py-2 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    // Close open modals with Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCustomModal();
+        closeHelpModal();
+        closeTursoModal();
+      }
+    });
   </script>
 </body>
 </html>
